@@ -1,0 +1,976 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>抖音 · 本地</title>
+<link rel="icon" href="/avatar/抖.svg" />
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+
+<!-- 作者页背景图：独立一层，能盖到顶栏（搜索框）那一行，不被页面滚动容器裁掉 -->
+<div class="ahbg" id="ahBg" hidden><i></i></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.3S4.6 15.6 4.6 10.6A4.3 4.3 0 0112 7.7a4.3 4.3 0 017.4 2.9c0 5-7.4 9.7-7.4 9.7z"/></symbol>
+  <symbol id="i-like" viewBox="0 0 24 24"><path d="M7 10.6l3.6-6.2c.2-.4.7-.6 1.1-.4.9.4 1.5 1.3 1.5 2.3V9h4.6c1.3 0 2.3 1.2 2 2.5l-1.3 6.2a2 2 0 01-2 1.6H8.4A1.4 1.4 0 017 17.9z"/><path d="M7 10.6H4.6c-.6 0-1 .4-1 1v6.8c0 .5.4 1 1 1H7"/></symbol>
+  <symbol id="i-comment" viewBox="0 0 24 24"><path d="M20.5 12a8 8 0 01-8 8 8.6 8.6 0 01-3.4-.7L4 20.6l1.4-4.4A8 8 0 1120.5 12z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.8l2.6 5.4 5.9.8-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.2 5.9-.8z"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M3.4 12.6c0-4.4 2.6-7.6 7.2-7.9 2.4-.1 5.2.4 7.2 1.7"/><path d="M14.8 3.1l3.6 3.3-3.6 3.4"/><path d="M4.2 20.9c-.6-3.3.5-5.9 3.2-7.3 2.5-1.3 6.3-1.2 9.6-1.2"/><path d="M14.3 9.3l3.4 3.1-3.4 3.2"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="2.2"/><path d="M12 3.4a8.6 8.6 0 018.6 8.6"/></symbol>
+  <symbol id="i-flower" viewBox="0 0 24 24"><path d="M12 12c-1.6-3.6-1.2-6.4.7-7.6 1.9-1.2 4 .3 3.9 2.7-.1 2.4-2 4.4-4.6 4.9z"/><path d="M12 12c3.7-.9 6.4-.1 7.3 1.9.9 2-.9 3.9-3.2 3.5-2.3-.4-4-2.5-4.1-5.4z"/><path d="M12 12c2 3.2 2 6 .3 7.4-1.7 1.4-4 .1-4-2.3 0-2.4 1.7-4.6 3.7-5.1z"/><path d="M12 12c-3.4 1.6-6.2 1.3-7.3-.6-1.1-1.9.4-4 2.8-3.8 2.4.2 4.3 2.1 4.5 4.4z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2l11 6.8-11 6.8z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="2.8"/></symbol>
+  <symbol id="i-vol" viewBox="0 0 24 24"><path d="M4.6 9.2v5.6h3.6l4.4 3.6V5.6L8.2 9.2H4.6z"/><path d="M15.4 9.6a3.4 3.4 0 010 4.8"/><path d="M17.8 7.2a6.8 6.8 0 010 9.6"/></symbol>
+  <symbol id="i-voloff" viewBox="0 0 24 24"><path d="M4.6 9.2v5.6h3.6l4.4 3.6V5.6L8.2 9.2H4.6z"/><path d="M16 10l4 4M20 10l-4 4" stroke-width="2"/></symbol>
+  <symbol id="i-danmu" viewBox="0 0 24 24"><rect x="3.4" y="5.2" width="17.2" height="12.6" rx="2.6"/><path d="M7 10h5M7 13.4h8M15 10h2"/></symbol>
+  <symbol id="i-compress" viewBox="0 0 24 24"><path d="M9.4 4.4L12 8l2.6-3.6M9.4 19.6L12 16l2.6 3.6M4.4 9.4L8 12l-3.6 2.6M19.6 9.4L16 12l3.6 2.6"/></symbol>
+  <symbol id="i-plugin" viewBox="0 0 24 24"><path d="M9.4 4.4a2 2 0 114 0v1.9h3.3a1 1 0 011 1v3.1h1.7a2 2 0 110 4h-1.7v3.3a1 1 0 01-1 1h-3.3v-1.8a2 2 0 10-4 0v1.8H6.1a1 1 0 01-1-1v-3.3H3.4a2 2 0 110-4h1.7V7.3a1 1 0 011-1h3.3z"/></symbol>
+  <symbol id="i-loop" viewBox="0 0 24 24"><path d="M4.6 10.4A5 5 0 019.6 5.4h9.2"/><path d="M16.2 2.4l2.8 3-2.8 3"/><path d="M19.4 13.6a5 5 0 01-5 5H5.2"/><path d="M7.8 21.6l-2.8-3 2.8-3"/></symbol>
+  <symbol id="i-clear" viewBox="0 0 24 24"><rect x="3.4" y="5.4" width="17.2" height="13.2" rx="2.6"/><path d="M8 12h8"/></symbol>
+  <symbol id="i-smart" viewBox="0 0 24 24"><path d="M12 3.6l1.7 4.6 4.7 1.8-4.7 1.8L12 16.4l-1.7-4.6L5.6 10l4.7-1.8z"/><path d="M17.4 15.4l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M12 2.8v2.6M12 18.6v2.6M4.5 12H2M22 12h-2.5M6 6l1.8 1.8M16.2 16.2L18 18M18 6l-1.8 1.8M7.8 16.2L6 18"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4.4 9V4.4H9M15 4.4h4.6V9M19.6 15v4.6H15M9 19.6H4.4V15"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 14.6L12 8.4l6 6.2"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9.4L12 15.6l6-6.2"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.4L12 3.8l8 6.6V20a1 1 0 01-1 1h-4.6v-6H9.6v6H5a1 1 0 01-1-1z"/></symbol>
+  <symbol id="i-fire" viewBox="0 0 24 24"><path d="M12 21c3.9 0 6.6-2.6 6.6-6.2 0-4.6-4.1-6.1-3.2-11.8-3 1.2-5.2 4.4-5.2 7 0 1.2.4 2 .4 2.6 0 1.1-.9 1.9-1.9 1.7-1.1-.2-1.8-1.3-1.9-2.9C5.6 12.4 5.4 14 5.4 15c0 3.5 2.7 6 6.6 6z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.6V12l3 1.9"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 108.5-8.5"/><path d="M3.5 4v4.6h4.6"/><path d="M12 7.6v4.8l3.4 1.9"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="9.2" cy="9" r="3.1"/><path d="M3.6 19c0-3 2.5-5 5.6-5s5.6 2 5.6 5"/><path d="M16 8.6a2.5 2.5 0 110 5"/><path d="M17 14.4c2.1.5 3.4 2.1 3.4 4.4"/></symbol>
+  <symbol id="i-me" viewBox="0 0 24 24"><circle cx="12" cy="8.3" r="3.6"/><path d="M4.8 20c0-3.9 3.2-6.2 7.2-6.2s7.2 2.3 7.2 6.2"/></symbol>
+  <symbol id="i-wall" viewBox="0 0 24 24"><rect x="3.2" y="4.2" width="17.6" height="15.6" rx="2.2"/><path d="M12 4.2v15.6M12 12h8.8"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3.8v10.4M8 10.4l4 3.9 4-3.9"/><path d="M4.6 16.2v2.4A1.9 1.9 0 006.5 20.5h11a1.9 1.9 0 001.9-1.9v-2.4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.6 6.6h14.8M9.4 6.6V4.8a1.2 1.2 0 011.2-1.2h2.8a1.2 1.2 0 011.2 1.2v1.8M6.6 6.6l1 12.2a1.6 1.6 0 001.6 1.5h5.6a1.6 1.6 0 001.6-1.5l1-12.2"/><path d="M10.2 10.4v6M13.8 10.4v6"/></symbol>
+  <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4.4 19.6l4.2-1 10-10a2 2 0 000-2.8l-.4-.4a2 2 0 00-2.8 0l-10 10z"/><path d="M13.6 6.4l4 4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.4" y="8.4" width="11.2" height="11.2" rx="2"/><path d="M5.4 15.6H4.8A1.4 1.4 0 013.4 14.2V5.2a1.4 1.4 0 011.4-1.4h9a1.4 1.4 0 011.4 1.4v.6"/></symbol>
+  <symbol id="i-cards" viewBox="0 0 24 24"><rect x="3.4" y="5" width="7" height="14" rx="1.6"/><rect x="12.4" y="3.6" width="8.2" height="16.8" rx="1.8"/><path d="M15.2 8.2h2.6M15.2 11.4h2.6"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.6" y="3.6" width="7.2" height="7.2" rx="1.4"/><rect x="13.2" y="3.6" width="7.2" height="7.2" rx="1.4"/><rect x="3.6" y="13.2" width="7.2" height="7.2" rx="1.4"/><rect x="13.2" y="13.2" width="7.2" height="7.2" rx="1.4"/></symbol>
+  <symbol id="i-single" viewBox="0 0 24 24"><rect x="7" y="3.6" width="10" height="16.8" rx="2.4"/></symbol>
+  <symbol id="i-imgsearch" viewBox="0 0 24 24"><rect x="3.4" y="4.6" width="17.2" height="14.8" rx="2.4"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="M4.4 16.6l4.6-4 3.5 3 2.9-2.4 4.2 3.4"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10"/><path d="M19.5 4.5L12.4 11.6"/><path d="M18.4 14.4v4.1a1.6 1.6 0 01-1.6 1.6H5.6A1.6 1.6 0 014 18.5V7.1a1.6 1.6 0 011.6-1.6h4.2"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.4 7a1.9 1.9 0 011.9-1.9h4.2l2 2.2h7.2A1.9 1.9 0 0120.6 9v8.1a1.9 1.9 0 01-1.9 1.9H5.3a1.9 1.9 0 01-1.9-1.9z"/></symbol>
+</defs></svg>
+
+<!-- ══════════════════════ 浏览外壳 ══════════════════════ -->
+<div id="app">
+
+  <header class="topbar">
+    <div class="topsearch" id="qWrap" title="也可以把一张图片直接拖进来搜索">
+      <button class="qimg" id="qImg" title="用图片搜索（也可以直接把图拖进搜索框）">
+        <svg class="i"><use href="#i-imgsearch"/></svg>
+      </button>
+      <input id="q" type="search" placeholder="搜索你感兴趣的内容" autocomplete="off" spellcheck="false" />
+      <button class="qclear" id="qClear" hidden><svg class="i"><use href="#i-close"/></svg></button>
+      <button class="qgo" id="qGo">搜索</button>
+    </div>
+    <input type="file" id="qFile" accept="image/*" hidden />
+
+    <div class="topright">
+      <div class="seg" role="group">
+        <button class="seg-btn is-on" data-view="grid" title="浏览（双列）"><svg class="i"><use href="#i-grid"/></svg></button>
+        <button class="seg-btn" data-view="play" title="沉浸（单列）"><svg class="i"><use href="#i-single"/></svg></button>
+      </div>
+      <button class="dy-state" id="dyPill"><i class="dot" id="dyDot"></i><span id="dyPillTxt">连接抖音</span></button>
+      <button class="nav-item cfg-btn" data-mode="cfg" title="配置"><svg class="i"><use href="#i-gear"/></svg><span>配置</span></button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="side">
+      <div class="side-logo" id="sideLogo" data-go="#/rec" title="返回首页">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M21.6 3.2c.5 3 2.3 5.2 5.4 5.6v3.6c-2 .2-3.9-.4-5.6-1.5v8.6c0 5.1-3.4 8.5-8 8.5-4.3 0-7.6-3.1-7.6-7.2 0-4.2 3.4-7.3 7.9-7.1.4 0 .8 0 1.2.1v3.9c-.4-.1-.8-.2-1.3-.2-2.2 0-3.9 1.4-3.9 3.4 0 2 1.6 3.4 3.7 3.4 2.3 0 3.9-1.6 3.9-4.3V3.2z" fill="currentColor" stroke="none"/>
+        </svg>
+      </div>
+      <nav class="nav">
+        <button class="nav-item is-on" data-mode="rec"><svg class="i"><use href="#i-fire"/></svg><span>推荐</span></button>
+        <button class="nav-item" data-mode="new"><svg class="i"><use href="#i-clock"/></svg><span>最新</span></button>
+        <button class="nav-item" data-mode="liked"><svg class="i"><use href="#i-like"/></svg><span>点赞</span></button>
+        <button class="nav-item" data-mode="fav"><svg class="i"><use href="#i-heart"/></svg><span>收藏</span></button>
+        <button class="nav-item" data-mode="history"><svg class="i"><use href="#i-history"/></svg><span>观看历史</span></button>
+        <button class="nav-item" data-mode="authors"><svg class="i"><use href="#i-user"/></svg><span>作者</span></button>
+        <button class="nav-item" data-mode="watch" title="待更新：油猴点「加入追更」的号都在这"><svg class="i"><use href="#i-clock"/></svg><span>待更新</span><b class="nv-n" id="navWatchN" hidden>0</b></button>
+        <button class="nav-item" data-mode="me"><svg class="i"><use href="#i-me"/></svg><span>我的</span></button>
+        <button class="nav-item" data-mode="wall" title="大屏：自定义面板，无缝拼接多个视频同时播放"><svg class="i"><use href="#i-wall"/></svg><span>大屏</span></button>
+      </nav>
+    </aside>
+
+    <main class="stage-host">
+
+      <!-- 网格 -->
+      <section class="page" id="viewGrid">
+        <div class="page-head" id="gridHead"></div>
+        <div class="s-authors" id="sAuthors" hidden></div>
+        <div class="grid" id="grid"></div>
+        <div class="follow-grid" id="followGrid" hidden></div>
+        <div class="more" id="more" hidden><button id="btnMore">加载更多</button></div>
+        <div class="empty" id="gridEmpty" hidden><svg class="i"><use href="#i-grid"/></svg><span>这里还没有内容</span><button class="retry" id="gridRetry" hidden>重试</button></div>
+      </section>
+
+      <!-- 作者列表 -->
+      <section class="page" id="viewAuthors" hidden>
+        <div class="page-head">
+          <b>作者</b><span class="dim" id="authorsTotal"></span>
+          <div class="al-bar" id="alBar">
+            <input class="al-kw" id="alKw" type="search" placeholder="搜作者 / 昵称 / 抖音号" spellcheck="false" />
+            <div class="sort-dd" data-sort="authors" id="alSortDD"></div>
+            <select class="al-sort sort-shadow" id="alSort" data-sort="authors" hidden>
+              <option value="n">作品数</option>
+              <option value="fans">粉丝数</option>
+              <option value="last">最近更新</option>
+              <option value="name">昵称</option>
+            </select>
+            <button class="af-btn" id="alFilter" title="按补全状态 / 粉丝 / 作品数 / IP 属地 / 性别筛选">
+              <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M3 6h18M7 12h10M10 18h4"/></svg>
+              <span>筛选</span>
+            </button>
+            <div class="af-pop al-pop" id="alFilterPop" hidden></div>
+          </div>
+          <div class="fillopt" id="fillOpt">
+            <label title="游客接口：纯 HTTP，不碰搜索配额，也不受搜索冻结影响，适合大批量补全">
+              接口
+              <select id="fillChannel">
+                <option value="visitor">游客</option>
+                <option value="login">登录（备用）</option>
+              </select>
+            </label>
+            <label title="每个作者之间等几秒（0.2~300）。留空＝各通道按自己的默认节奏：游客 1~1.4 秒">
+              间隔
+              <input id="fillGap" type="number" min="0.2" max="300" step="0.5" placeholder="自动" />
+              <span class="u">秒</span>
+            </label>
+          </div>
+          <div class="head-act">
+            <button class="mini" id="btnReview" hidden
+              title="游客接口没查到的作者：留着等登录接口单独复核（不是待人工）">待细查（0）</button>
+            <button class="mini" id="btnRepair" hidden>补全缺字段</button>
+            <button class="mini" id="btnReparse" title="按文件名重新识别一遍作者 / 抖音号 / 作品号">重新识别</button>
+            <button class="mini" id="btnFetchMissing">批量补全（全部未补全）</button>
+          </div>
+        </div>
+        <div class="batch-bar" id="batchBar" hidden>
+          <div class="bb-txt" id="bbTxt"></div>
+          <div class="bb-track"><i id="bbFill"></i></div>
+          <button class="mini" id="btnProbe" hidden title="只发 1 个搜索请求，确认抖音是否解封">探一次</button>
+          <button class="mini" id="btnBatchStop">停止</button>
+        </div>
+        <div class="author-grid" id="authorGrid"></div>
+        <div class="more" id="more2" hidden><button id="btnMoreAuthors">加载更多</button></div>
+      </section>
+
+      <!-- 配置面板：数据源目录 / 扫描 / 清理失效，统一在这管理 -->
+      <section class="page" id="viewCfg" hidden>
+        <div class="page-head"><b>配置</b><span class="dim" id="cfgTotal"></span></div>
+
+        <div class="cfg-sec">
+          <div class="cfg-sec-head">
+            <b>归档目录</b>
+            <span class="cfg-tip">下载 / 归档都落这里，按抖音号建子文件夹；它跟普通数据源不是一回事</span>
+          </div>
+          <div class="cfg-dl">
+            <label class="fld fld-grow"><i>归档根目录</i>
+              <input id="cfgArchRoot" type="text" spellcheck="false" placeholder="<下载根>\dyn" /></label>
+          </div>
+          <label class="cfg-check"><input type="checkbox" id="cfgArchScan" />
+            <span>同时作为数据源参与扫描（归档的文件会进本地库；不勾就只落盘、不入库）</span></label>
+          <div class="cfg-actions">
+            <button class="cfg-btn primary" id="cfgArchSave">保存归档目录</button>
+            <span class="cfg-note inline" id="cfgArchState"></span>
+          </div>
+          <div class="cfg-note">判重按<b>作品 id</b>，不看文件名：同一个作品已经在归档目录里（哪怕文件名不一样）就显示「已归档」，不再重复下载。改路径时数据源里那一行会跟着改。</div>
+        </div>
+
+        <div class="cfg-sec">
+          <div class="cfg-sec-head">
+            <b>数据源目录</b>
+            <span class="cfg-tip">支持软链接 / junction，扫描时会跟随进去；每行的下拉决定「文件夹名当作者」的策略，「排除」可以整棵子树不扫</span>
+          </div>
+          <div id="cfgList"></div>
+          <div class="cfg-actions">
+            <button class="cfg-btn" id="cfgAdd">＋ 添加目录</button>
+            <button class="cfg-btn primary" id="cfgSave">保存并重扫</button>
+          </div>
+          <div class="cfg-note">保存后自动触发全量重扫；路径支持环境变量（%VAR%）和 ~ 开头的主目录。<b>排除目录</b>每行一个，可以写子目录名（任意深度同名目录）、相对路径（2024\旧片）或绝对路径，命中的文件夹连子目录一起跳过，不入库、不生成缩略图。</div>
+        </div>
+
+        <div class="cfg-sec">
+          <div class="cfg-sec-head">
+            <b>扫描</b>
+            <span class="cfg-tip" id="cfgScanState"></span>
+          </div>
+          <div class="cfg-actions">
+            <button class="cfg-btn primary" id="cfgScan">扫描新增</button>
+            <button class="cfg-btn" id="cfgScanFull">全量重扫</button>
+          </div>
+          <div class="cfg-progress" id="cfgProg" hidden>
+            <div class="cfg-track"><i id="cfgProgFill"></i></div>
+            <span id="cfgProgTxt"></span>
+          </div>
+        </div>
+
+        <div class="cfg-sec">
+          <div class="cfg-sec-head">
+            <b>清理失效</b>
+            <span class="cfg-tip">源文件已经删掉的视频：清索引行 + 缓存图 + 失效软链接，真实文件一个不碰。排除目录里的记录不算（它们只是不显示，取消排除会回来）</span>
+          </div>
+          <div class="cfg-actions">
+            <button class="cfg-btn warn" id="cfgPrune">清理失效记录</button>
+          </div>
+        </div>
+
+        <div class="cfg-sec">
+          <div class="cfg-sec-head">
+            <b>删除</b>
+            <span class="cfg-tip">播放页「删除」按钮的行为；文件始终进 Windows 回收站（可还原），这里只是省掉确认</span>
+          </div>
+          <label class="cfg-check"><input type="checkbox" id="cfgDelNoConfirm" />
+            <span>播放页删除不需要确认 —— 勾上后点删除直接执行，不再弹确认框</span></label>
+          <div class="cfg-actions">
+            <button class="cfg-btn primary" id="cfgDelSave">保存删除设置</button>
+            <span class="cfg-note inline" id="cfgDelState"></span>
+          </div>
+          <div class="cfg-note">作者页右上角的「删除」是整号删除（这个人的作品文件 + 全部库记录），它<b>永远</b>要二次确认，不受这个开关影响。</div>
+        </div>
+
+        <div class="cfg-sec">
+          <div class="cfg-sec-head">
+            <b>挂载</b>
+            <span class="cfg-tip">抖音线上作品保存到本地用的清晰度 / 合成策略（落盘位置见上面的归档目录）</span>
+          </div>
+          <div class="cfg-dl">
+            <label class="fld"><i>清晰度</i>
+              <select id="cfgDlQ">
+                <option value="max">最高</option>
+                <option value="1080P">1080P</option>
+                <option value="720P">720P</option>
+                <option value="540P">540P</option>
+              </select></label>
+          </div>
+          <label class="cfg-check"><input type="checkbox" id="cfgDlMerge" />
+            <span>图文 / 多视频作品同时保存「合成视频」（ffmpeg 合成，已在服务端内置；图片+视频混排时只合视频段，快得多）</span></label>
+          <div class="cfg-actions">
+            <button class="cfg-btn primary" id="cfgDlSave">保存挂载设置</button>
+            <span class="cfg-note inline" id="cfgDlState"></span>
+          </div>
+          <div class="cfg-note">文件名规则：抖音号_昵称_作品短码_话题_文案[发布时间·点赞数].mp4；图文额外落盘每张图、每段小视频和背景音乐（_1 _2 … _bgm）。方括号里是发布信息（12 位 YYYYMMDDHHMM + 点赞数），数据库丢了重新扫盘也能从文件名读回来。<b>文件本身的时间属性一律不动。</b>这两段会被读回列表：日期跟着下面的「时间用发布」开关走，点赞数就显示在封面左下角那颗心上。</div>
+          <div class="cfg-note">在原生抖音网页（douyin.com）上一键下载：安装油猴脚本 <a href="/douyin.user.js" target="_blank" style="color:var(--red)">douyin.user.js</a>（打开链接 → 油猴安装），装好后在抖音作品页右下角点「存入本地库」即可，归档规则与本页配置一致。</div>
+        </div>
+
+        <div class="cfg-sec">
+          <div class="cfg-sec-head">
+            <b>播放</b>
+            <span class="cfg-tip">列表卡片鼠标悬浮播放预览（大屏格子的悬浮声音在大屏页单独开关）</span>
+          </div>
+          <label class="cfg-check"><input type="checkbox" id="cfgHoverPlay" />
+            <span>鼠标悬浮即播：列表里的视频卡片悬浮后自动播放预览</span></label>
+          <label class="cfg-check"><input type="checkbox" id="cfgHoverSound" />
+            <span>悬浮预览默认出声（默认静音；在预览里点播放 / 小喇叭开声后会自动记住，全站通用）</span></label>
+          <div class="cfg-actions">
+            <button class="cfg-btn primary" id="cfgPlaySave">保存播放设置</button>
+            <span class="cfg-note inline" id="cfgPlayState"></span>
+          </div>
+          <div class="cfg-note">列表悬浮预览默认静音，点预览里的播放按钮或小喇叭即开声，服务端会记住这个选择（换设备也生效）。大屏每个格子默认静音、全部同时播放；大屏工具条上的「鼠标悬浮格播放声音」开关控制鼠标移到格子上时是否自动开声（只影响当前悬浮格，移开自动静音；点格子上的小喇叭可同时开多个格子的声音）。关掉列表这个开关后，悬浮只显示控制条、不自动起播。</div>
+        </div>
+
+        <div class="cfg-sec">
+          <div class="cfg-sec-head">
+            <b>显示</b>
+            <span class="cfg-tip">只决定列表上显示哪个时间，不碰任何文件</span>
+          </div>
+          <label class="cfg-check"><input type="checkbox" id="cfgTimeSrc" />
+            <span>列表时间优先用「文件名里的发布时间」：文件名带 <code>[202611151128·669]</code> 就显示发布那天，没带的仍用文件属性时间；关掉就一律用文件属性时间（勾完立刻生效）</span></label>
+          <div class="cfg-note">这个开关纯前端记着（本机 localStorage），不影响扫描、不改文件名、不改文件时间。</div>
+        </div>
+      </section>
+
+      <!-- 大屏：自定义面板，无缝拼接多个视频同时播放 -->
+      <section class="page wall-page" id="viewWall" hidden>
+        <div class="wall-top">
+          <div class="wall-tabs" id="wallTabs"></div>
+          <button type="button" class="wall-tab-add" id="wallNew" title="新建面板"><svg class="i"><use href="#i-plus"/></svg></button>
+        </div>
+        <div class="wall-sub">
+          <span class="wall-lab">排列</span>
+          <div class="wall-lays" id="wallLays"></div>
+          <button type="button" class="wall-btn wall-op" id="wallPlayAll" title="所有格子暂停" data-state="playing"><svg class="i"><use href="#i-pause"/></svg><span>全部暂停</span></button>
+          <button type="button" class="wall-btn wall-op" id="wallFull" title="全屏播放大屏面板（隐藏浏览器边框和页面其它区域）"><svg class="i"><use href="#i-full"/></svg><span>全屏</span></button>
+          <label class="wall-hov" title="勾选后：鼠标移到某个格子上，这一格自动开声（不会静音其它格子），移开自动静音；手动点小喇叭可同时给多个格子开声；大屏里的格子默认全部在播、默认静音；播放框可拖拽移动、拖四角改大小；滚轮切面板（上=上一个、下=下一个，等同 ← → 方向键；非全屏时在黑背景区滚才切，格子上滚仍是缩放单格；全屏下普通滚轮就是切面板，Ctrl+滚轮缩放）；拖到边框稍微卡一下继续拖就会缩小">
+            <input type="checkbox" id="wallHoverSound" checked /><span>鼠标悬浮格播放声音</span>
+          </label>
+          <label class="wall-hov" id="wallMemWrap" title="勾选后：拖四角或 Ctrl+滚轮把某个视频放大 / 缩小会记住它的大小；之后点任意规则排列（自动 / 固定档位），记住过大小的视频按记忆大小摆——大的居中、小的放外围，其它没设定过的视频按档位规则围绕它们排列；取消勾选会清除已记住的大小缓存并回到原来的均分排列，之后重新勾选需要重新调整">
+            <input type="checkbox" id="wallMemSize" /><span>记住自定义大小</span>
+          </label>
+          <div class="wall-linkmode" id="wallMode" data-mode="push" title="拖拽 / 拖角缩放 / Ctrl+滚轮缩放播放框时，周围视频怎么动：收紧 = 反着来，把周围视频往移动框这边吸、合拢缝隙；默认 = 各走各的、可以互相重叠；磁吸 = 移动方向上的播放框被推开，其它方向的自动吸附靠拢；推走 = 把挡路的周围视频推开；挤开 = 拖到其它视频之间的交界线自动挤开一小条缝隙，松手时真正把缝隙撑开、把视频插进去并重新铺满；交换 = 位置都不变，拖动播放框到另一个播放框上松手只交换视频">
+            <span class="wm-lab">联动</span>
+            <div class="wm-slider">
+              <input type="range" id="wallPush" min="0" max="5" step="1" value="3" aria-label="收紧 / 默认 / 磁吸 / 推走 / 挤开 / 交换" />
+              <div class="wm-ticks"><span data-wm="pull">收紧</span><span data-wm="off">默认</span><span data-wm="magnet">磁吸</span><span data-wm="push">推走</span><span data-wm="squeeze">挤开</span><span data-wm="swap">交换</span></div>
+            </div>
+          </div>
+          <span class="wall-tip" id="wallTip"></span>
+        </div>
+        <div class="wall-body">
+          <div class="wall-stage" id="wallStage" data-layout="1"></div>
+          <div class="wall-lib" id="wallLib" hidden></div>
+          <div class="wall-empty" id="wallEmpty" hidden></div>
+        </div>
+        <div class="wall-drop" id="wallDrop" hidden>松开鼠标：把视频文件加进大屏播放（外部视频不入本地库）</div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- 列表很长时右下角的首尾跳转：上下两段胶囊，各管一头（单键切换永远得猜方向）。
+       🔴 必须挂在 #app 里面： #app 有 z-index:1，本身形成一个层叠上下文，页面上的
+       排序 / 筛选下拉、作者页筛选弹层、播放页作者侧栏全都在这一层里互相比较。
+       以前这个块是 body 级（= 根层叠），z-index 写 118，于是把上面这些浮层统统压住、
+       下拉框一展开就被它盖掉。放进 #app 后只用 2 就够了：盖住卡片，其它浮层都在它上面。 -->
+  <div class="jump" id="jump" hidden>
+    <button data-jump="top" title="回到顶部">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6"/><path d="M6 12l6-6 6 6"/></svg>
+    </button>
+    <button data-jump="bot" title="到最底部（还没加载完的页会接着拉）">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v13"/><path d="M6 12l6 6 6-6"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- ══════════════════════ 播放页（沉浸） ══════════════════════ -->
+<section class="play" id="viewPlay" hidden>
+  <div class="p-bg"><div class="p-blur" id="pBlur"></div></div>
+
+  <div class="p-top">
+    <button class="p-round" id="pClose" title="关闭 (Esc)"><svg class="i"><use href="#i-close"/></svg></button>
+    <div class="p-search">
+      <input id="pQ" type="text" placeholder="搜索" autocomplete="off" spellcheck="false" />
+      <button id="pQGo"><svg class="i"><use href="#i-search"/></svg></button>
+    </div>
+    <div class="p-topright"></div>
+  </div>
+
+  <div class="p-stage" id="pStage">
+    <!-- p-slide = 当前这一条（视频或图文），拖动时整体跟手平移；p-peek = 相邻那一条的预览 -->
+    <div class="p-slide" id="pSlide">
+      <video id="video" playsinline preload="none"></video>
+      <div class="p-img" id="pImg" hidden>
+        <div class="p-img-track" id="pImgTrack"></div>
+        <button class="p-img-nav l" id="pImgPrev" title="上一张">‹</button>
+        <button class="p-img-nav r" id="pImgNext" title="下一张">›</button>
+        <span class="p-img-idx" id="pImgIdx"></span>
+      </div>
+      <!-- 直播录屏弹幕层：读视频同目录的 _弹幕.txt，随播放时间从右往左滚（纯展示，不挡点击） -->
+      <div class="p-dm" id="pDm" hidden></div>
+    </div>
+    <div class="p-peek" id="pPeek" hidden>
+      <img id="pPeekImg" alt="" />
+      <div class="p-peek-info" id="pPeekInfo"></div>
+    </div>
+    <div class="like-burst" id="likeBurst" hidden><svg class="bh" viewBox="0 0 24 24"><path fill="#fe2c55" d="M12 21.35S3.8 16 3.8 10.4a4.7 4.7 0 018.2-3.2 4.7 4.7 0 018.2 3.2c0 5.6-8.2 10.95-8.2 10.95z"/></svg></div>
+    <div class="p-cue" id="cue"><i></i></div>
+  </div>
+  <!-- 图文作品的背景音乐（视频作品自带音轨，这里不发声） -->
+  <audio id="pAudio" loop preload="none" hidden></audio>
+
+  <!-- 右侧竖排 -->
+  <div class="p-rail" id="pRail">
+    <button class="rail-btn" id="pFlower" title="清屏"><svg class="i"><use href="#i-flower"/></svg></button>
+
+    <button class="rail-ava" id="pAuthor" title="作者主页">
+      <img id="ava" alt="" />
+      <i class="plus" id="pFollow">+</i>
+    </button>
+
+    <button class="rail-act" id="pLike" title="喜欢">
+      <span class="ico"><svg class="i"><use href="#i-heart"/></svg></span>
+      <em id="likeNum">喜欢</em>
+    </button>
+    <button class="rail-act" id="pFav" title="收藏（点 ▾ 选收藏夹）">
+      <span class="ico"><svg class="i"><use href="#i-star"/></svg></span>
+      <em id="favNum">收藏</em>
+      <i class="rail-caret" id="favCaret" title="收藏夹">▾</i>
+    </button>
+    <!-- 抖音线上作品才显示：本地赞 / 本地收藏（线上赞在上面的 pLike，只读） -->
+    <button class="rail-act" id="pLocalLike" title="本地赞（只记在本机）" hidden>
+      <span class="ico"><svg class="i"><use href="#i-heart"/></svg></span>
+      <em>本地赞</em>
+    </button>
+    <button class="rail-act" id="pLocalFav" title="本地收藏（可归到收藏夹）" hidden>
+      <span class="ico"><svg class="i"><use href="#i-star"/></svg></span>
+      <em>本地收藏</em>
+      <i class="rail-caret" id="favCaret2" title="收藏夹">▾</i>
+    </button>
+    <button class="rail-act" id="pShare" title="在抖音打开这条作品（新标签页跳转线上）">
+      <span class="ico"><svg class="i"><use href="#i-share"/></svg></span>
+      <em>分享</em>
+    </button>
+    <button class="rail-act" id="pDl" title="下载到归档目录">
+      <span class="ico"><svg class="i"><use href="#i-dl"/></svg></span>
+      <em id="dlNum">下载</em>
+    </button>
+
+    <!-- 本地图文作品（多个素材）才显示：调整已归档图片/视频的顺序 -->
+    <button class="rail-act" id="pMatOrd" title="调整已归档图片/视频的顺序（拖动重新排序，保存后按新顺序重命名素材文件）" hidden>
+      <span class="ico"><svg class="i"><use href="#i-grid"/></svg></span>
+      <em>素材顺序</em>
+    </button>
+
+    <!-- 本地单视频作品才显示：转码压缩 / 弹幕版（生成多档分辨率版本或按分辨率合成弹幕版，可切换/删除） -->
+    <button class="rail-act" id="pTrans" title="转码压缩 / 弹幕版：生成更低分辨率版本，或按原画/各分辨率合成弹幕版（不改原视频，可在「清晰度」菜单切换、可单独删除）" hidden>
+      <span class="ico"><svg class="i"><use href="#i-compress"/></svg></span>
+      <em id="transTxt">转码压缩</em>
+    </button>
+
+    <!-- 本地作品才显示：在资源管理器里定位并选中这个文件 -->
+    <button class="rail-act" id="pOpenFolder" title="在资源管理器里打开（选中这个文件）" hidden>
+      <span class="ico"><svg class="i"><use href="#i-folder"/></svg></span>
+      <em>打开文件</em>
+    </button>
+
+    <!-- 本地作品才显示：删除本地文件（进回收站）+ 数据库记录 -->
+    <button class="rail-act danger" id="pDel" title="删除本地文件和数据库记录" hidden>
+      <span class="ico"><svg class="i"><use href="#i-trash"/></svg></span>
+      <em>删除</em>
+    </button>
+
+    <button class="rail-disc" id="pDisc" title="听抖音">
+      <svg class="i"><use href="#i-music"/></svg>
+      <em>听抖音</em>
+    </button>
+  </div>
+
+  <!-- 收藏夹菜单（点收藏按钮上的 ▾ 弹出，位置由 JS 贴着按钮算） -->
+  <div class="fav-menu" id="favMenu" hidden></div>
+
+  <!-- 左下信息 -->
+  <div class="p-info" id="pInfo">
+    <div class="p-who">
+      <span class="at">@</span><b id="pNick" title="进入作者主页">—</b><i id="pDate"></i>
+    </div>
+    <div class="p-title" id="pTitle"></div>
+    <span class="p-more" id="pMore">展开</span>
+    <div class="p-fname" id="pFname" title=""><span class="p-size" id="pSize" hidden></span><span class="p-fpath" id="pFpath"></span></div>
+    <div class="p-chips">
+      <button class="p-chip" id="pChipSearch"><b>相关搜索：</b><span id="pChipTxt"></span><svg class="i"><use href="#i-down"/></svg></button>
+      <button class="p-chip" id="pChipFile" title="截当前这一帧，在全库里找相似的作品（Drecall 以图搜）"><b>识别画面</b></button>
+    </div>
+  </div>
+
+  <!-- 底部控制条 -->
+  <div class="p-bar" id="pBar">
+    <div class="p-trim-tip" id="pTrimTip" hidden>
+      <span id="pTrimTxt">拖动金色游标设置起止点（播到终点回到起点循环）</span>
+      <button type="button" class="pt-btn" id="pTrimPrev" title="上一段">‹</button>
+      <span class="pt-seg" id="pTrimSegN">1/1</span>
+      <button type="button" class="pt-btn" id="pTrimNext" title="下一段">›</button>
+      <button type="button" class="pt-btn" id="pTrimAdd" title="再加一段起止点：同一视频可设多段，按时间顺序依次循环播放">＋加一段</button>
+      <button type="button" class="pt-btn" id="pTrimDel" title="删掉当前编辑的这一段">删本段</button>
+    </div>
+    <div class="p-track" id="pTrack">
+      <div class="p-track-bg"></div>
+      <div class="p-track-buf" id="buf"></div>
+      <div class="p-track-fill" id="fill"></div>
+      <div class="p-track-dot" id="dot"></div>
+      <div class="p-sel" id="pSel" hidden></div>
+      <i class="p-trim pta" id="pTrimA" hidden title="起点游标：按住左右拖动设置播放起点（播到终点回到起点循环）"></i>
+      <i class="p-trim ptb" id="pTrimB" hidden title="终点游标：按住左右拖动设置播放终点"></i>
+      <div class="p-track-tip" id="tip">0:00</div>
+      <div class="p-segs" id="pSegs" hidden></div>
+    </div>
+
+    <div class="p-bar-row">
+      <button class="pb-play" id="btnPlay" title="播放/暂停 (空格)">
+        <svg class="i" id="iPlay"><use href="#i-play"/></svg>
+        <svg class="i" id="iPause" style="display:none"><use href="#i-pause"/></svg>
+      </button>
+      <div class="pb-time"><b id="tCur">00:00</b><i>/</i><span id="tDur">00:00</span></div>
+
+      <!-- 右侧这一排照抖音 xgplayer 实测（2026-11-13 抓的真站 DOM）：
+           连播/清屏是**开关**（68×32，前面一个 26×14 的胶囊），
+           智能/倍速是纯文字（40×32），音量/全屏是 32×32 图标按钮。
+           弹幕、插件、设置按要求去掉了；「智能」就是清晰度菜单的入口。 -->
+      <div class="pb-right">
+        <button class="pb-act" id="pWall" title="把当前作品加入大屏面板（上拉选择面板）"><svg class="i"><use href="#i-wall"/></svg><em>加入面板</em></button>
+        <!-- 图文作品才有：切换方式开关（开 = 过渡算法：单段视频循环淡入淡出 / 多段横向滑动；关 = 直接切） -->
+        <button class="pb-act swbtn on" id="pImgCut" title="图文切换方式" hidden><i class="sw"></i><em id="pImgCutTxt">过渡切</em></button>
+        <!-- 本地视频有弹幕文件（_弹幕.txt）才显示：点开「弹幕设置」面板（开关 / 透明度 / 区域 / 字体 / 字号 / 速度）；
+             合成弹幕版在右侧「转码压缩」面板里 -->
+        <button class="pb-act" id="pDmOn" title="弹幕设置（开关 / 透明度 / 区域 / 字体 / 速度）" hidden><em>弹幕</em></button>
+        <button class="pb-act swbtn on" id="pLoop" title="自动连播"><i class="sw"></i><em>连播</em></button>
+        <button class="pb-act swbtn" id="pClear" title="清屏"><i class="sw"></i><em>清屏</em></button>
+        <div class="pb-host">
+          <button class="pb-act" id="pQuality" title="清晰度"><em id="qTxt">智能</em></button>
+          <!-- 菜单挂在自己的按钮下面（.pb-host 是定位父级），所以永远弹在这个按钮正上方 -->
+          <div class="pb-menu" id="qMenu" hidden></div>
+        </div>
+        <div class="pb-host">
+          <button class="pb-act" id="pRate" title="倍速"><em id="rateTxt">倍速</em></button>
+          <div class="pb-menu" id="sMenu" hidden></div>
+        </div>
+        <div class="p-vol" id="pVolWrap">
+          <button class="pb-icon" id="pMute" title="静音 (M)">
+            <svg class="i" id="iVol"><use href="#i-vol"/></svg>
+            <svg class="i" id="iVolOff" style="display:none"><use href="#i-voloff"/></svg>
+          </button>
+          <!-- 音量也是浮层（原版 xgplayer 是竖向滑杆的弹出框），不是横向展开的滑杆 -->
+          <div class="pb-menu vol-menu" id="vMenu" hidden>
+            <div class="vm-val" id="vVal">70</div>
+            <div class="vm-track" id="vTrack">
+              <i class="vm-fill" id="vFill"></i><i class="vm-dot" id="vDot"></i>
+            </div>
+          </div>
+        </div>
+        <button class="pb-icon" id="pFull" title="全屏 (F)"><svg class="i"><use href="#i-full"/></svg></button>
+      </div>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ══════════════════════ 转码压缩弹窗（多分辨率版本） ══════════════════════ -->
+<div class="modal" id="transModal" hidden>
+  <div class="modal-bg" data-tmclose></div>
+  <div class="modal-box tm-box">
+    <div class="modal-head">
+      <b>转码压缩</b>
+      <button class="x" data-tmclose title="关闭"><svg class="i"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="tm-src" id="tmSrc">读取视频信息…</div>
+      <div class="tm-sec">压缩到（生成新版本，不改原视频）<em id="tmNote"></em></div>
+      <div class="tm-targets" id="tmTargets"></div>
+      <div class="tm-sec">弹幕版 <em id="tmDmInfo"></em></div>
+      <div class="tm-dm-top">
+        <button type="button" class="tm-btn" id="tmDmSet" title="弹幕设置：开关 / 透明度 / 区域 / 字体 / 字号 / 速度（播放页叠加和合成弹幕版共用）">弹幕设置…</button>
+        <span class="tm-dm-tip">合成时按所选清晰度分别烧录，生成后可在「清晰度」菜单切换，不会在主页重复显示</span>
+      </div>
+      <div class="tm-dm-list" id="tmDmList"></div>
+      <div class="tm-sec">已生成的版本 <em>点击可切换播放 / 删除</em></div>
+      <div class="tm-list" id="tmList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 弹幕设置面板：播放页底部「弹幕」按钮 / 转码压缩面板「弹幕设置…」都弹出它；
+     设置同时作用于播放页弹幕叠加（#pDm）和「合成弹幕版」烧录出来的画面 -->
+<div class="dm-set" id="dmSet" hidden>
+  <div class="dms-head"><b>弹幕设置</b><button type="button" class="x" id="dmSetX" title="关闭">×</button></div>
+  <div class="dms-row"><span>显示弹幕</span><button type="button" class="dms-sw on" id="dmSetOn" title="显示 / 隐藏播放页弹幕">开</button></div>
+  <div class="dms-row"><span>透明度</span><input type="range" id="dmSetOp" min="10" max="100" step="5" /><b id="dmSetOpV">90%</b></div>
+  <div class="dms-row"><span>显示区域</span><select id="dmSetArea">
+    <option value="full">全屏</option><option value="top">顶部</option><option value="mid">中间</option><option value="bottom">底部</option>
+  </select></div>
+  <div class="dms-row"><span>字体</span><select id="dmSetFont">
+    <option value="yahei">微软雅黑</option><option value="hei">黑体</option><option value="kai">楷体</option><option value="song">宋体</option>
+  </select></div>
+  <div class="dms-row"><span>字号</span><select id="dmSetScale">
+    <option value="0.8">小</option><option value="1">标准</option><option value="1.3">大</option><option value="1.6">特大</option>
+  </select></div>
+  <div class="dms-row"><span>速度</span><select id="dmSetSpeed">
+    <option value="0.7">慢</option><option value="1">标准</option><option value="1.5">快</option><option value="2.2">很快</option>
+  </select></div>
+  <div class="dms-note">播放页弹幕与「合成弹幕版」共用这套设置（合成分辨率按所选版本单独烧录）</div>
+</div>
+
+<!-- ══════════════════════ 补全资料弹窗 ══════════════════════ -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-bg" data-close></div>
+  <div class="modal-box">
+    <div class="modal-head">
+      <b>补全作者资料</b>
+      <button class="x" data-close><svg class="i"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="m-author">
+        <img class="ava" id="mAva" alt="" />
+        <div>
+          <div class="m-name" id="mName">—</div>
+          <div class="m-sub" id="mSub"></div>
+        </div>
+      </div>
+
+      <label class="fld">
+        <i>搜索关键词</i>
+        <div class="fld-row">
+          <input id="mKw" type="text" spellcheck="false" />
+          <button class="go" id="mSearch">搜索</button>
+        </div>
+        <em>默认用文件名最左边的数字（那是 TA 的 ID，不一定是抖音号），搜不到会自动换昵称再试。</em>
+      </label>
+
+      <div class="m-status" id="mStatus"></div>
+      <div class="cands" id="mCands"></div>
+
+      <div class="m-foot">
+        <div class="m-tip" id="mRate"></div>
+        <button class="link" id="mOpenDy">打开抖音窗口登录</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ 人工补全弹窗 ══════════════════════ -->
+<div class="modal" id="editModal" hidden>
+  <div class="modal-bg" data-eclose></div>
+  <div class="modal-box">
+    <div class="modal-head">
+      <b>人工补全 · <span id="eAuthor">—</span></b>
+      <button class="x" data-eclose><svg class="i"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <em class="e-note">自动抓不到的作者，在这里手填；填了就不再显示「待人工」。</em>
+      <div class="e-grid">
+        <label class="fld"><i>昵称</i><input id="eNick" type="text" spellcheck="false" /></label>
+        <label class="fld" title="自己写的备注，自动补全不会动它；顶部搜索/作者筛选都能按它搜到人">
+          <i>备注</i><input id="eNote" type="text" placeholder="自己写，可搜索" spellcheck="false" /></label>
+        <label class="fld"><i>抖音号</i><input id="eDy" type="text" placeholder="如 Fery5670（不是数字 ID）" spellcheck="false" /></label>
+        <label class="fld"><i>新抖音号</i><input id="eNewId" type="text" placeholder="账号改过号才填，旧号保留在上面" spellcheck="false" /></label>
+        <label class="fld fld-wide"><i>主页链接（粘了就按链接抓，不再搜抖音号）</i>
+          <span class="fld-row">
+            <input id="eHome" type="text"
+              placeholder="https://www.douyin.com/user/MS4wLjABAAAA… 或直接粘 sec_uid" spellcheck="false" />
+            <button class="mini" id="eHomeGo"
+              title="按这个主页直接取资料：走主页接口，0.5 秒，不占搜索配额，也不会搜到同名的另一个人">按链接抓取</button>
+          </span>
+        </label>
+        <label class="fld"><i>IP属地</i><input id="eIp" type="text" placeholder="如：河北" spellcheck="false" /></label>
+        <label class="fld"><i>地区</i><input id="eCity" type="text" placeholder="如：河南 · 郑州" spellcheck="false" /></label>
+        <label class="fld"><i>年龄</i><input id="eAge" type="number" min="0" max="120" /></label>
+        <label class="fld"><i>性别</i>
+          <select id="eGender">
+            <option value="">未知</option>
+            <option value="male">男</option>
+            <option value="female">女</option>
+          </select>
+        </label>
+        <label class="fld"><i>粉丝</i><input id="eFans" type="number" min="0" /></label>
+        <label class="fld"><i>获赞</i><input id="eLikes" type="number" min="0" /></label>
+      </div>
+      <label class="fld"><i>个性签名</i><textarea id="eSig" rows="3" spellcheck="false"></textarea></label>
+      <label class="e-check"><input type="checkbox" id="eRename" />
+        <span>同时把作者 key 改成上面的昵称（把同一个人散落的作品合并到一起）</span></label>
+      <div class="e-foot">
+        <span class="e-err" id="eErr"></span>
+        <button class="e-clear" id="eLink"
+          title="给这个作者挂一个同人异号：库里有资料就直接关联，没有就用游客接口顺手抓一份（不占搜索配额）">＋ 加关联账号</button>
+        <button class="e-clear" id="eClear"
+          title="自动补全抓错了人（同名/同搜索词的别的账号）时用：删掉这份资料，回到「未知 · 归档」。作品与文件不受影响。">误判清除</button>
+        <button class="e-clear" id="eNf"
+          title="人工确认过：这个号在抖音上查不到（号记错 / 搜不出 / 纯本地人）。标记后批量补全、补缺字段、待补计数都不再带上它；再点一次取消。">人工查无</button>
+        <button class="go" id="eSaveLocal"
+          title="写入数据库但不联动抖音线上接口：昵称 / 备注 / 抖音号 / 新抖音号 / 主页链接全部落库（改号/改名照常迁），只是不按号搜索、不按主页链接抓资料 —— 快，不会触发风控">轻保存</button>
+        <button class="go" id="eSave">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ 待细查（游客没查到） ══════════════════════ -->
+<div class="modal" id="reviewModal" hidden>
+  <div class="modal-bg" data-rclose></div>
+  <div class="modal-box">
+    <div class="modal-head">
+      <b>待细查 · <span id="reviewCount">0</span> 位</b>
+      <button class="x" data-rclose><svg class="i"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <em class="e-note">这些是<b>游客接口没查到</b>的作者（联想搜不到，不代表真的没这个人）。
+        挑个时间用<b>登录接口</b>单独复核一次：登录通道带 cookie，联想不行还能退搜索。</em>
+      <div class="rv-bar">
+        <button class="go" id="reviewRunLogin">用登录接口复核</button>
+        <button class="mini" id="reviewRunVisitor">游客接口再试</button>
+        <button class="mini ghost" id="reviewClear">全部划掉</button>
+        <span class="rv-gap" id="reviewGapHint"></span>
+      </div>
+      <div class="rv-list" id="reviewList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ 加关联账号（同人异号 +） ══════════════════════ -->
+<div class="modal" id="linkModal" hidden>
+  <div class="modal-bg" data-lclose></div>
+  <div class="modal-box">
+    <div class="modal-head">
+      <b>加关联账号 · <span id="lAuthor">—</span></b>
+      <button class="x" data-lclose><svg class="i"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <em class="e-note">填这个人的另一个抖音号（或直接粘<b>主页链接</b>）：库里有资料就直接关联；
+        没有就用<b>游客接口</b>（不占搜索配额）顺手抓一份，抓不到就先挂空账号。</em>
+      <label class="fld"><i>主页链接</i>
+        <input id="lHome" type="text" spellcheck="false"
+          placeholder="粘贴 douyin.com/user/… 主页链接（可选，填了就不用填号）" /></label>
+      <label class="fld"><i>抖音号</i>
+        <input id="lId" type="text" spellcheck="false"
+          placeholder="如 zkhyy99（下划线 _ 、点号 . 、中文、emoji 都可以）" /></label>
+      <div class="e-foot">
+        <span class="e-err" id="lErr"></span>
+        <button class="go" id="lSave">关联并抓资料</button>
+      </div>
+      <div class="m-status" id="lStatus"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ 图文素材挑选（归档前） ══════════════════════ -->
+<div class="modal" id="pickModal" hidden>
+  <div class="modal-bg" data-pkclose></div>
+  <div class="modal-box pk-box">
+    <div class="modal-head">
+      <b>选择要归档的图文素材 · <span id="pkCount">—</span></b>
+      <button class="x" data-pkclose><svg class="i"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <em class="e-note">默认<b>全选</b>。取消勾选的不会下载、也不会参与合成；
+        文件名保留原作品里的序号（挑 2、4 就是 <code>_2</code>、<code>_4</code>）。
+        <b>拖动格子可调整归档顺序</b>：改过顺序（哪怕全选）就按新顺序重编号 1..N，轮播和合成顺序跟着变；
+        视频素材格<b>鼠标悬停即可静音预览</b>，点 ⤢ 放大播放。</em>
+      <div class="pk-grid" id="pkGrid"></div>
+      <div class="pk-foot">
+        <button class="mini" id="pkAll">全选</button>
+        <button class="mini" id="pkNone">全不选</button>
+        <span class="pk-sum" id="pkSum"></span>
+        <button class="go" id="pkGo">开始归档</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ 已归档图文：调整素材顺序（改磁盘文件名 + 库） ══════════════════ -->
+<div class="modal" id="matOrdModal" hidden>
+  <div class="modal-bg" data-moclose></div>
+  <div class="modal-box pk-box">
+    <div class="modal-head">
+      <b>调整素材顺序 · <span id="moCount">—</span></b>
+      <button class="x" data-moclose><svg class="i"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <em class="e-note">拖动格子调整顺序（超过 6px 才开始拖），角标就是新顺序。视频格<b>鼠标悬停可预览</b>，点 ⤢ 放大播放。
+        点格子左上角 <b>✕</b> 标记<b>删除这个素材</b>（再点一下取消，至少保留 1 个）。
+        点<b>保存</b>后素材文件按新顺序<b>重命名为 1..K</b>，删掉的素材<b>移进回收站</b>（可还原）；轮播 / 大屏跟着变，
+        已有合成视频会按新顺序<b>重新合成</b>（旧的替换/清理，后台进行不卡界面，失败会保留旧的并提示）。
+        点 × 或 Esc 取消不改任何文件。</em>
+      <div class="pk-grid" id="moGrid"></div>
+      <div class="pk-foot">
+        <span class="pk-sum" id="moSum"></span>
+        <button class="go" id="moSave">保存顺序</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ 纯图页内大图（不跳新标签，像播放页一样放大） ══════════════════════ -->
+<div class="pv" id="pureView" hidden>
+  <div class="pv-bar">
+    <span class="pv-name" id="pvName"></span>
+    <span class="pv-idx" id="pvIdx"></span>
+    <button class="pv-x" id="pvClose" title="关闭 (Esc)"><svg class="i"><use href="#i-close"/></svg></button>
+  </div>
+  <button class="pv-nav l" id="pvPrev" title="上一张 (←)">‹</button>
+  <img class="pv-img" id="pvImg" alt="" />
+  <button class="pv-nav r" id="pvNext" title="下一张 (→)">›</button>
+</div>
+
+<!-- ══════════════════ 单张素材放大（挑素材时看细节） ══════════════════
+     选素材的格子只有一百多像素，构图和字都看不清。这里全屏看单张：
+     滚轮缩放、放大后拖动、双击复位、← → 翻页，Esc 只关这一层（弹窗留在下面）。
+     图源用的就是格子那张原图，不是缩略图。 -->
+<div class="zv" id="zoomView" hidden>
+  <div class="zv-bar">
+    <span class="zv-idx" id="zvIdx">1 / 1</span>
+    <span class="zv-kind" id="zvKind" hidden>视频素材 · 可播放预览</span>
+    <span class="zv-grow"></span>
+    <button class="zv-pick" id="zvPick" hidden>选中这张</button>
+    <button class="zv-x" id="zvClose" title="关闭 (Esc)"><svg class="i"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="zv-stage" id="zvStage">
+    <img class="zv-img" id="zvImg" alt="" draggable="false" />
+    <video class="zv-vid" id="zvVid" controls loop muted playsinline preload="metadata" hidden></video>
+    <button class="zv-nav l" id="zvPrev" title="上一张 (←)">‹</button>
+    <button class="zv-nav r" id="zvNext" title="下一张 (→)">›</button>
+  </div>
+  <div class="zv-tip" id="zvTip">滚轮缩放 · 放大后拖动 · 双击复位 · ← → 翻页 · Esc 关闭</div>
+</div>
+
+<!-- ══════════════════════ 通用确认弹窗（不用 window.confirm） ══════════════════════
+     Chrome 里一旦勾过「阻止此页面创建更多对话框」，confirm 会**直接返回 false**，
+     点删除看着就像"没反应"。自己画一个，永远弹得出来，还能把清单排版清楚。 -->
+<div class="modal ask" id="askModal" hidden>
+  <div class="modal-bg" data-askcancel></div>
+  <div class="modal-box ask-box">
+    <div class="modal-head">
+      <b id="askTitle">确认</b>
+      <button class="x" data-askcancel><svg class="i"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="ask-body" id="askBody"></div>
+      <div class="ask-foot">
+        <button class="ask-btn" id="askNo">取消</button>
+        <button class="ask-btn primary" id="askYes">确定</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 识别画面结果页：重新裁剪查询图。结果页顶部的缩略图悬浮 →「重新裁剪」：
+     在原图上拖一个框，只拿框里的画面再去搜一次；框里拖动 = 挪位置，框外拖动 = 重新画。 -->
+<div class="modal" id="cropModal" hidden>
+  <div class="modal-bg" data-cpclose></div>
+  <div class="modal-box crop-box">
+    <div class="modal-head">
+      <b>重新裁剪</b>
+      <button class="x" data-cpclose title="关闭"><svg class="i"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="modal-body crop-body">
+      <p class="crop-tip">在图上按住鼠标拖一个框，只留想找的那部分（一个人、一件东西、一块局部画面）。框里拖动是挪位置，框外重新拖是换一个框。</p>
+      <div class="crop-stage" id="cropStage">
+        <img id="cropImg" alt="查询画面原图" draggable="false">
+        <b class="crop-rect" id="cropRect" hidden></b>
+        <span class="crop-hint" id="cropHint">在图上拖一个框</span>
+      </div>
+      <div class="crop-foot">
+        <span class="crop-size" id="cropSize">正在加载原图…</span>
+        <button type="button" class="ask-btn" id="cropReset">重新框选</button>
+        <button type="button" class="ask-btn" data-cpclose>取消</button>
+        <button type="button" class="go" id="cropGo" disabled>裁剪并搜索</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ 批量移档：底部操作条 + 目的用户弹窗 ══════════════════
+     作者主页多选本地作品 → 文件移到「归档根目录\目的用户\」，文件名不改；
+     目标留空 = 自己（等同归档到自己名下），目标不存在就新建文件夹。 -->
+<div class="pickbar" id="pickBar" hidden>
+  <span class="pk-n">已选 <b id="pkN">0</b> <span id="pkUnit">条</span></span>
+  <!-- 拖到另一个主页的标签页上松手 = 移到那个作者名下（多选时卡片不能拖，入口只能放这） -->
+  <span class="pk-drag" id="pkDrag" draggable="true"
+        title="把选中的作品拖到另一个主页的标签页上，切过去后松手就移过去；没勾选时直接拖某一条作品也行"><i class="pk-grip"></i>拖到别的标签页</span>
+  <button class="pk-b" id="pkSelAll">全选本页</button>
+  <button class="pk-b" id="pkSelNone">清空</button>
+  <!-- 一键归档：自动全选本页 + 直接按「移到自己（留空）」走批量移档，省掉选人那一步 -->
+  <button class="pk-b" id="pkArch" title="一键归档：自动全选本页作品，直接归档到自己名下（等同 全选本页 → 移到… → 留空=自己）">一键归档</button>
+  <span class="pk-grow"></span>
+  <!-- 勾选的这批整体挪到最前 / 最后（只在自定义排序时可点，保持勾选顺序） -->
+  <button class="pk-b" id="pkTop" title="把勾选的这些整体挪到最前（只在「自定义排序」下有效）">置顶</button>
+  <button class="pk-b" id="pkBot" title="把勾选的这些整体挪到最后（只在「自定义排序」下有效）">置尾</button>
+  <button class="pk-b danger" id="pkDel">删除</button>
+  <button class="pk-b primary" id="pkMove">移到…</button>
+  <!-- 投给…：不拖，点一下列出「这台机器上另外开着的作者主页」，选一个就搬过去（一次性 ping，无心跳） -->
+  <button class="pk-b" id="pkSend" title="列出这台机器上另外开着的作者主页，点一个就把选中的作品投过去">投给…</button>
+  <!-- 关联…：同一套 ping，但只把两个号在库里挂成同人异号，作品和文件都不动 -->
+  <button class="pk-b" id="pkLink" title="把这页的作者和这台机器上另一个开着的作者主页关联为同人异号（只改库里的关系，作品和文件都不动）">关联…</button>
+  <button class="pk-b" id="pkCancel">取消</button>
+</div>
+
+<div class="modal ask mv" id="moveModal" hidden>
+  <div class="modal-bg" data-mvcancel></div>
+  <div class="modal-box ask-box">
+    <div class="modal-head">
+      <b>批量移档</b>
+      <button class="x" data-mvcancel><svg class="i"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="mv-hint" id="mvHint"></div>
+      <div class="mv-from" id="mvFrom"></div>
+      <input class="mv-input" id="mvTo" autocomplete="off" spellcheck="false"
+        placeholder="目的用户：抖音号 / 昵称 / 作者名（留空 = 移到自己）" />
+      <div class="mv-sug" id="mvSug"></div>
+      <div class="ask-foot">
+        <button class="ask-btn" data-mvcancel>取消</button>
+        <button class="ask-btn primary" id="mvOk">移动</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal same" id="sameModal" hidden>
+  <div class="modal-bg" data-sclose></div>
+  <div class="modal-box same-box">
+    <div class="modal-head">
+      <b id="sameTitle">找同源作者</b>
+      <button class="x" data-sclose title="关闭 (Esc)"><svg class="i"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="same-hd" id="sameHd"></div>
+    <div class="modal-body same-body" id="sameBody"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════ 播放页作者侧边栏（点头像弹出，模仿抖音） ══════════════════════
+     分栏式：侧栏在右、播放区自动缩窄；没有遮罩，播放控件全程可用。
+     顶部 #adTop 固定，只有 #adWorks 滚动。 -->
+<div class="adrawer" id="authorDrawer" hidden>
+  <aside class="adrawer-panel">
+    <div class="adrawer-top" id="adTop">
+      <div class="adrawer-sk">正在读取作者资料…</div>
+    </div>
+    <div class="adrawer-works" id="adWorks"></div>
+  </aside>
+</div>
+<!-- ══════════════ 自定义排序：拖到屏幕上/下沿的「导航条」 ══════════════
+     只在拖动卡片时出现（平时零占位）。
+     2026-12-07 改语义：拖到条上**不改位置**，只把列表直接滚到最前 / 最后
+     （最后那半截会自动把没加载的页拉完），然后你自己把卡片放到具体位置。
+     以前是「松手 = 置顶/置尾」，但条子的 pointer-events 被设成了 none，
+     收不到 dragover/drop，从来没生效过。 -->
+<div class="pindrop top" id="pinDropTop" hidden>
+  <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+       stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16"/><path d="M12 20V8"/><path d="M6 13l6-6 6 6"/></svg>
+  <b>滚到最前</b>
+  <i class="pd-hint">松手不改顺序，把卡片拖回列表放到想放的位置</i>
+</div>
+<div class="pindrop bot" id="pinDropBot" hidden>
+  <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+       stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M12 4v12"/><path d="M6 11l6 6 6-6"/></svg>
+  <b>滚到最后</b>
+  <i class="pd-hint">松手不改顺序，把卡片拖回列表放到想放的位置</i>
+</div>
+
+<!-- 卡片右键菜单：置顶 / 置尾 / 上移一位 / 下移一位 / 移到第 N 位（只在自定义排序时开） -->
+<div class="pinmenu" id="pinMenu" hidden></div>
+
+<!-- ⬆ 首尾跳转 #jump 已经移到 #app 里面（层叠原因，见那边注释），这里不要再放一份 -->
+
+<!-- 改完排序后的撤销条（6 秒，底部中间）：误点置顶/置尾能一键还原 -->
+<div class="undos" id="undoTip" hidden>
+  <span id="undoTxt"></span>
+  <!-- 置尾之后这条在列表最末，翻到底才看得见 —— 一步到位的入口（用户选的 c） -->
+  <button id="undoJump" type="button" hidden>去末尾</button>
+  <button id="undoGo" type="button">撤销</button>
+</div>
+
+<!-- 播放页「加入面板」上拉框：把当前作品加入大屏面板（点面板行加入/移出，可新建面板并加入） -->
+<div class="sheet-mask" id="wallSheetMask" hidden>
+  <div class="sheet" id="wallSheet" role="dialog" aria-modal="true" aria-label="加入面板">
+    <i class="sheet-grab"></i>
+    <div class="sheet-hd">
+      <b>加入面板</b>
+      <span class="sheet-sub" id="wallSheetSub"></span>
+      <button class="sheet-x" id="wallSheetX" title="关闭 (Esc)"><svg class="i"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="ws-pick" id="wallSheetPick" hidden></div>
+    <div class="sheet-list" id="wallSheetList"></div>
+    <div class="sheet-new">
+      <input id="wallSheetNewName" type="text" placeholder="新建面板并加入当前视频…" maxlength="30" autocomplete="off" />
+      <button id="wallSheetNew">新建并加入</button>
+    </div>
+  </div>
+</div>
+
+<!-- 全局提示条：放 body 级（fixed 居中），**不要**塞回播放页里 ——
+     挂里面时网格页整块 hidden，toast 是 0×0，批量移档/删除的结果提示等于没弹。 -->
+<div class="p-toast" id="toast"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>

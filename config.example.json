@@ -1,0 +1,13 @@
+{
+  "host": "127.0.0.1",
+  "port": 8765,
+  "roots": [],
+  "download_root": "downloads",
+  "download_quality": "max",
+  "download_merge": true,
+  "ffmpeg": "ffmpeg",
+  "ffprobe": "",
+  "hover_play": true,
+  "hover_sound": false,
+  "wall_hover_sound": true
+}

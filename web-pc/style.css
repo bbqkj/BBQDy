@@ -1,0 +1,2378 @@
+/* ══════════════════════════════════════════════════════
+   抖音 PC · 本地版
+   数值对齐 douyin.com 实测（2026-11）：
+   背景 #161616 ／ 侧栏 72 ／ 卡片双列 16:9 ／ 圆角 8
+   播放页右侧图标 28、数字 15 ／ 底部条 48 ／ @作者 18
+   ══════════════════════════════════════════════════════ */
+:root{
+  --bg:#161616;
+  --bg-2:#1b1b1b;
+  --bg-3:#262626;
+  --bg-4:#2f2f2f;
+  --line:#242424;
+  --hover:rgba(242,242,244,.07);
+  --text:#ffffff;
+  --t1:#e6e6e6;
+  --t2:#a1a1a1;
+  --t3:#8a8a8a;
+  --t4:#5c5c5c;
+  --red:#fe2c55;
+  --topic:#face15;
+  --r8:8px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+
+html,body{
+  margin:0;height:100%;
+  background:var(--bg);color:var(--text);
+  font:14px/1.5 "PingFang SC",system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+  overflow:hidden;-webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+input{font:inherit;color:inherit;background:none;border:0;outline:0}
+img{display:block}
+svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.i{width:20px;height:20px;display:block;flex:none}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#333;border-radius:5px}
+::-webkit-scrollbar-thumb:hover{background:#414141}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ══════════ 外壳 ══════════ */
+#app{display:flex;flex-direction:column;height:100vh}
+
+.topbar{
+  position:relative;height:56px;flex:none;display:flex;align-items:center;
+  padding:0 24px;background:var(--bg);z-index:6;
+}
+.topsearch{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  display:flex;align-items:center;width:min(500px,40vw);height:40px;
+  border-radius:var(--r8);background:#2a2a2a;transition:.15s;
+}
+.topsearch:focus-within{background:#333}
+.topsearch input{flex:1;min-width:0;height:100%;padding:0 16px;font-size:14px;color:#fff}
+.qimg + input{padding-left:6px}
+.topsearch input::placeholder{color:#7a7a7a}
+.topsearch input::-webkit-search-cancel-button{display:none}
+.qclear{width:20px;height:20px;border-radius:50%;background:#4a4a4a;color:#ddd;
+  display:grid;place-items:center;margin-right:8px}
+.qclear .i{width:11px;height:11px;stroke-width:2.4}
+/* 搜索框左边的「以图搜」（也能把图直接拖进来） */
+.qimg{width:30px;height:30px;margin-left:5px;border-radius:6px;flex:none;
+  display:grid;place-items:center;color:#8f8f8f}
+.qimg:hover{background:#3d3d3d;color:#fff}
+.qimg .i{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7;
+  stroke-linecap:round;stroke-linejoin:round}
+.qgo{height:32px;margin-right:4px;padding:0 18px;border-radius:6px;background:#3a3a3a;
+  color:#e8e8e8;font-size:13px}
+.qgo:hover{background:#474747}
+.qgo:disabled{opacity:.6;cursor:progress}
+/* 把图片拖到搜索框上：框亮起来，下面挂一句「松手就搜」 */
+.topsearch.drop-img{background:#3a2a2e;box-shadow:0 0 0 2px var(--red) inset}
+.topsearch.drop-img::after{content:'松手：按这张图在全库找相似（框里有字就图 + 文一起搜）';
+  position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);
+  padding:6px 12px;border-radius:8px;background:rgba(0,0,0,.86);color:#fff;
+  font-size:12px;line-height:1.3;white-space:nowrap;pointer-events:none;
+  box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.topsearch.busy{opacity:.9}
+
+.topright{position:relative;margin-left:auto;display:flex;align-items:center;gap:12px}
+.seg{display:flex;gap:2px;background:#232323;border-radius:8px;padding:3px}
+.seg[hidden]{display:none}
+.seg-btn{width:34px;height:28px;border-radius:6px;display:grid;place-items:center;color:#8a8a8a}
+.seg-btn .i{width:16px;height:16px}
+.seg-btn:hover{color:#fff}
+.seg-btn.is-on{background:#3a3a3a;color:#fff}
+.dy-state{display:flex;align-items:center;gap:7px;height:30px;padding:0 12px;border-radius:8px;
+  background:#232323;color:#a1a1a1;font-size:12.5px}
+.dy-state:hover{background:#2d2d2d;color:#fff}
+.dy-state .dot{width:7px;height:7px;border-radius:50%;background:#5b5b5b}
+.dy-state.ok .dot{background:#25d07c;box-shadow:0 0 8px #25d07c}
+.dy-state.warn .dot{background:#ffb020}
+
+.shell{flex:1;min-height:0;display:flex}
+
+.side{
+  width:72px;flex:none;display:flex;flex-direction:column;align-items:center;
+  padding:0 0 10px;background:var(--bg);
+}
+/* 固定到屏幕最左上角（顶栏那一行，搜索框左侧本来就是空的），点它回首页 */
+.side-logo{position:fixed;top:0;left:10px;width:52px;height:56px;display:grid;
+  place-items:center;color:#fff;cursor:pointer;border-radius:12px;transition:.13s;z-index:7}
+.side-logo:hover{background:var(--hover);color:var(--red)}
+.side-logo svg{width:30px;height:30px;stroke:none}
+.nav{display:flex;flex-direction:column;align-items:center;gap:4px}
+.nav-item{
+  width:52px;min-height:52px;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:4px;border-radius:12px;color:#a1a1a1;
+  font-size:10.5px;line-height:1;white-space:nowrap;letter-spacing:-.2px;transition:.13s;
+  position:relative;
+}
+/* 侧栏「待更新」的条数：叠在图标右上角，不占竖排第三行（52px 宽塞不下第三行） */
+.nv-n{
+  position:absolute;top:3px;right:6px;min-width:15px;height:15px;padding:0 4px;
+  border-radius:8px;background:var(--red);color:#fff;font-size:9.5px;font-weight:700;
+  line-height:15px;text-align:center;letter-spacing:0;
+}
+.nv-n[hidden]{display:none}
+.nav-item .i{width:22px;height:22px}
+.nav-item:hover{background:var(--hover);color:#fff}
+.nav-item.is-on{background:rgba(242,242,244,.1);color:#fff}
+.nav-item.is-on .i{color:var(--red)}
+/* 配置入口挪到右上角「抖音已连接」右侧：保留 .nav-item[data-mode] 以复用点击/中键逻辑，
+   这里只把它从左侧竖排图标覆盖成跟 .dy-state 同款的横排胶囊 */
+.topright .cfg-btn{
+  width:auto;min-height:30px;height:30px;flex-direction:row;gap:6px;
+  padding:0 12px;border-radius:8px;background:#232323;color:#a1a1a1;
+  font-size:12.5px;letter-spacing:0;
+}
+.topright .cfg-btn .i{width:15px;height:15px}
+.topright .cfg-btn:hover{background:#2d2d2d;color:#fff}
+.topright .cfg-btn.is-on{background:rgba(242,242,244,.1);color:#fff}
+.topright .cfg-btn.is-on .i{color:var(--red)}
+
+/* 列表排序下拉框（点赞/收藏/关注/作者本地作品，支持拖拽的列表才有） */
+.sort-sel{height:30px;padding:0 8px;margin-left:auto;border-radius:8px;
+  background:#232323;color:#a1a1a1;border:none;font-size:12.5px;cursor:pointer;outline:none}
+.sort-sel:hover{background:#2d2d2d;color:#fff}
+.sort-sel option{background:#232323;color:#ddd}
+/* 作者页作品区：按文件名搜索的输入框（和旁边 sort-sel 下拉等高同风格） */
+.ah-q{height:30px;width:156px;padding:0 9px;border-radius:8px;border:none;outline:none;
+  background:#232323;color:#e6e6e6;font-size:12.5px;font-family:inherit}
+.ah-q::placeholder{color:#8b8b8b}
+.ah-q:hover{background:#2d2d2d}
+.ah-q:focus{background:#2d2d2d;color:#fff;box-shadow:0 0 0 1px rgba(254,44,85,.55)}
+/* 排序下拉：当前项 + 方向箭头，点开列表里每项也带自己的方向图标；再点当前项＝倒序 */
+.sort-dd{position:relative;margin-left:auto}
+.sort-dd-trig{height:30px;display:flex;align-items:center;gap:7px;padding:0 9px;border-radius:8px;
+  background:#232323;color:#a1a1a1;border:none;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.sort-dd-trig:hover{background:#2d2d2d;color:#fff}
+.sort-dd-trig .sort-dd-arrow{width:13px;height:13px;color:var(--red)}
+.sort-dd-menu{position:absolute;right:0;top:calc(100% + 5px);z-index:80;min-width:126px;
+  padding:5px;background:#262626;border:1px solid #3a3a3a;border-radius:10px;
+  box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.sort-dd-menu[hidden]{display:none}
+.sort-dd-opt{width:100%;display:flex;align-items:center;justify-content:space-between;gap:18px;
+  padding:7px 9px;border-radius:7px;color:#c7c7c7;font-size:12.5px;white-space:nowrap}
+.sort-dd-opt:hover{background:#333;color:#fff}
+.sort-dd-opt.on{background:rgba(242,242,244,.09);color:#fff}
+.sort-dd-opt .i{width:13px;height:13px;color:#777}
+.sort-dd-opt.on .i{color:var(--red)}
+.al-bar .sort-dd{margin-left:0}
+/* 我的页签里「抖音 n」小字（跟本地数量分开显示） */
+.me-tab .dy-n{font-style:normal;color:#8b8b8b;font-size:11px;margin-left:5px}
+.me-tab .dy-n b{color:#c4c4c4;font-weight:500}
+/* 卡片上的 @作者：可点进作者主页 */
+.at-author{cursor:pointer}
+.at-author:hover{color:#fff;text-decoration:underline}
+/* 点赞/收藏列表里的抖音作品卡片（线上作品，点开站内播放） */
+.card.dy .cover img{width:100%;height:100%;object-fit:cover}
+.card.dy .card-badges{position:absolute;top:8px;right:8px;display:flex;align-items:center;
+  gap:5px;pointer-events:none}
+.card.dy .dy-tag{padding:2px 7px;border-radius:6px;
+  background:rgba(0,0,0,.55);color:#fff;font-size:11px;line-height:1.4}
+.card.dy .digg{position:absolute;left:8px;bottom:7px;color:#fff;font-size:11.5px;
+  display:flex;align-items:center;gap:3px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+
+.stage-host{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.page{flex:1;overflow-y:auto;padding:8px 28px 48px}
+.page.author-page{padding:0 28px 48px}
+
+/* ══════════ 页面头 ══════════ */
+.page-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 2px 18px;font-size:14px}
+.page-head.is-author{display:block;padding:0}
+.page-head.is-me{display:block;padding:0}
+.page-head b{font-size:16px;font-weight:600}
+.page-head .dim{color:var(--t3);font-size:12.5px}
+/* 两段式「补索引」那一段（补索引重搜中 / 补进 N 条 / 索引已补 / 索引没补上）：
+   旁边全是灰字小字，这段是「后台在动、结果还会变」，标红才一眼看见。
+   只在 .dim 里生效，别把别处的红字带出来。 */
+.page-head .dim .idxb{color:var(--red)}
+.head-act{margin-left:auto}
+.mini{height:30px;padding:0 14px;border-radius:15px;background:var(--bg-3);color:var(--t1);
+  font-size:12px;transition:.14s}
+.mini:hover{background:#343434;color:#fff}
+/* 列表头部右侧的按钮（观看历史「清空历史」） */
+.gh-btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 13px;margin-left:auto;
+  border-radius:15px;background:var(--bg-3);color:var(--t2);font-size:12.5px;transition:.14s}
+.gh-btn .i{width:15px;height:15px;stroke-linecap:round;stroke-linejoin:round}
+.gh-btn:hover{background:rgba(254,44,85,.16);color:#fff}
+/* 首页头部的「待更新 N」胶囊（追更队列入口）。有空闲/有内容两种样子：
+   有内容才描红，不然一个灰胶囊一直挂着会以为是坏了 */
+.watch-btn{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;
+  margin-left:10px;border-radius:13px;background:var(--bg-3);color:var(--t2);
+  font-size:12px;transition:.13s}
+.watch-btn b{display:inline-flex;align-items:center;justify-content:center;min-width:16px;
+  height:16px;padding:0 4px;border-radius:8px;background:#333;color:#b9b9b9;
+  font-size:10.5px;font-weight:600}
+.watch-btn:hover{background:#343434;color:#fff}
+.watch-btn.has{background:rgba(254,44,85,.16);color:#fff}
+.watch-btn.has b{background:var(--red);color:#fff}
+/* 「待更新」列表：铺的是作者卡（跟作者列表同一张），列宽按卡片走，不是 380px 视频卡 */
+.grid.watch{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.grid.watch .author-card{grid-auto-rows:auto}
+/* 卡片右边的「›」：别用 .go —— 那是弹窗里的红色主按钮，撞上就变成一颗红块 */
+.watch-card .tick.wk{color:var(--t4);font-size:17px;line-height:1;transition:color .13s}
+.watch-card:hover .tick.wk{color:var(--red)}
+
+/* 补全接口 / 间隔选择（作者页头部） */
+/* 「作者」标签页的筛作者栏：搜索框 / 排序 / 筛选面板 */
+.al-bar{display:flex;align-items:center;gap:8px;margin-left:18px;position:relative;z-index:5}
+.al-kw{width:200px;height:30px;padding:0 12px;border-radius:15px;background:var(--bg-3);
+  color:var(--t1);font-size:12.5px;border:1px solid transparent;outline:none;transition:.14s}
+.al-kw::-webkit-search-cancel-button{display:none}
+.al-kw::placeholder{color:var(--t4)}
+.al-kw:hover{border-color:#3a3a3a}
+.al-kw:focus{border-color:rgba(254,44,85,.55)}
+.al-sort{height:30px;padding:0 8px;border-radius:15px;background:var(--bg-3);color:var(--t2);
+  font-size:12px;border:1px solid transparent;outline:none;cursor:pointer;transition:.14s}
+.al-sort:hover{background:#343434;color:#fff;border-color:#3a3a3a}
+.al-bar .af-btn{margin-left:0}
+.al-pop{width:452px}
+.fillopt{display:flex;align-items:center;gap:12px;margin-left:18px;font-size:12px;color:var(--t2)}.fillopt label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;cursor:default}
+.fillopt select,.fillopt input{height:28px;border:1px solid var(--line);border-radius:6px;
+  background:var(--bg-3);color:var(--t1);font-size:12px;outline:0;transition:.14s}
+.fillopt select{padding:0 8px;cursor:pointer}
+.fillopt input{width:64px;padding:0 8px;text-align:right}
+.fillopt input::placeholder{color:var(--t4);text-align:center}
+.fillopt select:hover,.fillopt input:hover{border-color:#3a3a3a}
+.fillopt select:focus,.fillopt input:focus{border-color:var(--red)}
+.fillopt .u{color:var(--t3);margin-left:-2px}
+.fillopt .warn{color:var(--topic)}
+
+.batch-bar{display:flex;align-items:center;gap:12px;padding:10px 14px;margin-bottom:16px;
+  background:#1e1e1e;border:1px solid #2c2c2c;border-radius:8px;font-size:12px}
+.bb-txt{color:var(--t1);min-width:0;max-width:58%;line-height:1.5}
+.bb-track{flex:1;height:4px;border-radius:2px;background:#2f2f2f;overflow:hidden}
+.bb-track i{display:block;height:100%;width:0;background:var(--red);transition:width .3s}
+/* 撞到抖音限流：进度条整条转告警色，提示「已停手等解封」 */
+.bb-track i.bb-blocked{background:#ffb02e}
+#btnProbe.probe-on{border-color:rgba(255,176,46,.5);color:#ffb02e}
+#btnProbe.probe-on:hover{background:rgba(255,176,46,.12)}
+
+/* ══════════ 网格（双列大卡，跟精选一致） ══════════ */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:26px 46px}
+.grid.small{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px 14px}
+.grid.small .cover{aspect-ratio:3/4}
+.grid.small .card .t{font-size:13px;line-height:19px;margin-top:8px}
+.grid.small .card .b{font-size:12px;margin-top:5px}
+.grid.small .badge,.grid.small .like{font-size:11.5px;bottom:7px}
+.grid.small .badge{right:8px}
+.grid.small .like{left:8px}
+.grid.small .like .i{width:13px;height:13px}
+.card{cursor:pointer}
+.card.dragging,.author-card.dragging{opacity:.35;outline:2px dashed var(--red);outline-offset:2px}
+.cover{position:relative;aspect-ratio:16/9;background:#222;border-radius:var(--r8);overflow:hidden}
+.cover img{width:100%;height:100%;object-fit:cover;transition:transform .3s}
+.card:hover .cover img{transform:scale(1.03)}
+.cover::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(to top,rgba(0,0,0,.45) 0%,rgba(0,0,0,0) 32%)}
+.badge{position:absolute;right:12px;bottom:10px;z-index:2;font-size:13px;color:#fff;
+  font-variant-numeric:tabular-nums;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.like{position:absolute;left:12px;bottom:10px;z-index:2;display:flex;align-items:center;gap:4px;
+  font-size:13px;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.like .i{width:16px;height:16px}
+.like.on{color:var(--red)}
+.like.on .i{fill:var(--red);stroke:var(--red)}
+.corner{position:absolute;right:10px;top:10px;z-index:3;width:28px;height:28px;border-radius:50%;
+  background:rgba(0,0,0,.45);display:grid;place-items:center;color:#fff;opacity:0;transition:.14s}
+.corner .i{width:14px;height:14px}
+.card:hover .corner{opacity:1}
+.corner.on{opacity:1;color:var(--red)}
+.corner.on .i{fill:var(--red);stroke:var(--red)}
+.cover .progress{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.25);z-index:2}
+.cover .progress i{display:block;height:100%;background:var(--red)}
+.card .t{margin-top:12px;font-size:16px;line-height:22px;color:#fff;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .b{margin-top:8px;font-size:13px;color:var(--t3);display:flex;align-items:center;gap:6px;
+  white-space:nowrap;overflow:hidden}
+.card .b span{overflow:hidden;text-overflow:ellipsis}
+.card .b .dot-s{color:#4a4a4a}
+.card .b .ok{color:#3f9d76;flex:none}
+/* 封面左下角：♥ 喜欢（带下载时的赞数）+ ★ 收藏，两个独立按钮、两个图标 */
+.cmarks{position:absolute;left:12px;bottom:10px;z-index:2;display:flex;align-items:center;gap:12px}
+.cmarks .like,.cmarks .fav{position:static;left:auto;bottom:auto;display:flex;align-items:center;
+  gap:4px;font-size:13px;color:#fff;font-variant-numeric:tabular-nums;
+  text-shadow:0 1px 3px rgba(0,0,0,.55)}
+.cmarks .like .i,.cmarks .fav .i{width:16px;height:16px}
+.cmarks .like.on{color:var(--red)}
+.cmarks .like.on .i{fill:var(--red);stroke:var(--red)}
+.cmarks .fav.on{color:#ffb02e}
+.cmarks .fav.on .i{fill:#ffb02e;stroke:#ffb02e}
+.grid.small .cmarks{left:8px;bottom:7px;gap:9px}
+.grid.small .cmarks .like,.grid.small .cmarks .fav{font-size:11.5px}
+.grid.small .cmarks .like .i,.grid.small .cmarks .fav .i{width:13px;height:13px}
+
+.more{display:flex;justify-content:center;padding:30px 0 10px}
+.more button{height:38px;padding:0 30px;border-radius:19px;background:var(--bg-3);
+  color:var(--t1);font-size:12.5px}
+.more button:hover{background:#343434}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  min-height:calc(100vh - 200px);color:var(--t3);font-size:14px;padding:0}
+.empty .i{width:52px;height:52px;opacity:.28}
+.empty .retry{height:34px;padding:0 22px;border-radius:17px;background:var(--bg-3);
+  color:var(--t1);font-size:12.5px}
+.empty .retry:hover{background:#3a3a3a}
+
+/* ══════════ 作者列表 ══════════ */
+.author-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.author-card{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;
+  background:#1c1c1c;cursor:pointer;transition:.13s}
+.author-card:hover{background:#242424}
+.author-card .ava{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#2c2c2c;flex:none}
+.author-card .info{min-width:0;flex:1}
+.author-card .n{font-size:13.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.author-card .m{font-size:11.5px;color:var(--t3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.author-card .tick{color:#3fa87a;font-size:11px;flex:none}
+/* 私密账号小标：抖音接口 user.secret=1。0 作品属正常（没关注看不到内容），
+   别让它被当成「这号没作品/抓错人」 */
+.author-card .priv-tag{display:inline-flex;align-items:center;height:15px;padding:0 5px;margin-left:6px;
+  border-radius:4px;font-size:10.5px;line-height:1;vertical-align:1px;
+  background:rgba(186,124,255,.16);color:#c9a3ff;border:1px solid rgba(186,124,255,.3)}
+
+/* ══════════════════════════════════════════════════════
+   作者主页头部（douyin.com/user/xxx 实测）
+   头像 112 ／ 昵称 20px 700 ／ 标签 14 + 值 16
+   ══════════════════════════════════════════════════════ */
+.author-hero{display:flex;gap:32px;padding:22px 0 20px}
+.ah-ava{width:112px;height:112px;border-radius:50%;object-fit:cover;background:#2c2c2c;flex:none;
+  box-shadow:0 0 0 3px rgba(22,22,22,.85)}
+.ah-main{min-width:0;flex:1;display:flex;flex-direction:column;justify-content:center}
+.ah-name{font-size:20px;font-weight:700;line-height:28px;display:flex;align-items:center;gap:8px}
+/* 认证徽标（接口白给的字段，直接展示） */
+.ah-verify{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:4px;
+  background:rgba(75,155,255,.16);color:#6fb1ff;font-size:11px;font-weight:500;line-height:1;
+  max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 人工备注：昵称下面一行小字（人工补全弹窗里写，搜索能搜到） */
+.ah-note{font-size:12px;line-height:18px;color:rgba(255,255,255,.55);margin-top:2px;
+  max-width:560px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ah-stats{display:flex;align-items:center;margin-top:4px}
+.ah-stat{display:flex;align-items:baseline;gap:6px}
+.ah-stat span{font-size:14px;line-height:22px;color:rgba(255,255,255,.6)}
+.ah-stat b{font-size:16px;line-height:24px;font-weight:400;color:rgba(255,255,255,.9);
+  font-variant-numeric:tabular-nums}
+.ah-div{display:block;width:1px;height:12px;background:rgba(255,255,255,.18);margin:0 18px;flex:none}
+
+.ah-meta{display:flex;align-items:center;gap:0;margin-top:12px;font-size:12px;
+  line-height:20px;color:rgba(255,255,255,.6);flex-wrap:wrap}
+.ah-meta .kv{margin-right:20px;white-space:nowrap}
+.ah-meta .kv-dim{color:rgba(255,255,255,.34);margin-left:4px}
+.ah-badge{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 7px;
+  margin-right:10px;border-radius:4px;background:rgba(255,255,255,.08);
+  color:rgba(255,255,255,.75);font-size:12px;line-height:1}
+.ah-badge .sex-i{font-size:12px;line-height:1}
+.ah-badge.female .sex-i{color:#ff5c8a}
+.ah-badge.male .sex-i{color:#4b9bff}
+
+.ah-desc{margin-top:10px;font-size:14px;line-height:22px;color:rgba(255,255,255,.9);
+  max-width:820px;word-break:break-word}
+.ah-desc .more{color:rgba(255,255,255,.6);cursor:pointer;padding:0 0 0 4px;display:inline;font-size:14px}
+.ah-desc .more:hover{color:#fff}
+.ah-desc .ah-sig-txt{white-space:pre-wrap}
+.ah-desc .ah-sig-flag{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:1px 7px;
+  border-radius:4px;background:rgba(255,255,255,.1);color:rgba(255,255,255,.72);font-size:12px;
+  line-height:18px;vertical-align:middle;white-space:nowrap}
+.ah-desc .ah-sig-flag a{cursor:pointer;color:#7cc4ff;text-decoration:underline}
+.ah-desc .ah-sighist{display:inline-flex;align-items:center;height:22px;margin-left:8px;padding:0 8px;
+  border:0;border-radius:4px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.75);
+  font-size:12px;line-height:1;vertical-align:middle;cursor:pointer;transition:.14s}
+.ah-desc .ah-sighist:hover,.ah-desc .ah-sighist.open{background:rgba(255,255,255,.2);color:#fff}
+/* 历史签名浮层（挂 body，fixed）：当前签名 + 历史签名，点一条切换查看 */
+.sig-hist-pop{position:fixed;z-index:134;width:380px;max-width:calc(100vw - 24px);max-height:380px;
+  display:flex;flex-direction:column;background:#1c1c1e;border:1px solid rgba(255,255,255,.12);
+  border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.55);overflow:hidden;color:#eee;font-size:13px}
+.sig-hist-pop[hidden]{display:none}
+.sig-hist-pop .shp-head{display:flex;align-items:baseline;gap:8px;padding:10px 14px;flex:none;
+  border-bottom:1px solid rgba(255,255,255,.08);font-size:13px;font-weight:600;color:rgba(255,255,255,.92)}
+.sig-hist-pop .shp-head span{font-weight:400;font-size:12px;color:rgba(255,255,255,.45)}
+.sig-hist-pop .shp-list{overflow-y:auto;padding:4px 0}
+.sig-hist-pop .shp-item{padding:8px 14px;cursor:pointer;border-left:2px solid transparent}
+.sig-hist-pop .shp-item:hover{background:rgba(255,255,255,.06)}
+.sig-hist-pop .shp-item.on{background:rgba(255,255,255,.08);border-left-color:var(--red)}
+.sig-hist-pop .shp-meta{display:flex;align-items:center;gap:8px;margin-bottom:3px;
+  font-size:11px;color:rgba(255,255,255,.45)}
+.sig-hist-pop .shp-meta b{color:var(--red);font-weight:500}
+.sig-hist-pop .shp-txt{white-space:pre-wrap;word-break:break-word;line-height:1.5;color:rgba(255,255,255,.88)}
+
+.ah-actions{display:flex;align-items:center;gap:10px;margin-top:14px}
+.ah-side{margin-left:auto;display:flex;align-items:flex-start;gap:10px;padding-top:6px;flex:none}
+.ah-btn{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 14px;
+  border-radius:6px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.9);
+  font-size:13px;transition:.14s}
+.ah-btn .i{width:15px;height:15px}
+.ah-btn:hover{background:rgba(255,255,255,.14)}
+.ah-btn.ghost{background:transparent;border:1px solid rgba(255,255,255,.16)}
+.ah-btn.ghost:hover{background:rgba(255,255,255,.08)}
+.ah-btn.done{color:rgba(255,255,255,.6)}
+/* 整号删除：常态是低调的灰红，hover 才变实心红 —— 放在资料行最右边，
+   别太扎眼，但也不能让人误以为它跟「补全资料」一样是无害操作。 */
+.ah-btn.danger{color:#ff7a8a;border:1px solid rgba(255,90,110,.36);background:transparent}
+.ah-btn.danger:hover{background:rgba(255,60,84,.18);border-color:rgba(255,90,110,.7);
+  color:#ff97a4}
+.ah-btn.danger:disabled{opacity:.55;cursor:default}
+
+/* 两个标签：「作品」本地库 / 「抖音作品」线上拉取，点谁切谁的列表，不弹窗。
+   整条通栏的大分隔线去掉了，只留当前标签下面那根 2px 短下划线。 */
+.ah-tabs{display:flex;align-items:center;gap:32px;padding:6px 0 0;font-size:15px;
+  margin-bottom:18px}
+.ah-tabs .tab{color:rgba(255,255,255,.55);display:flex;align-items:center;gap:6px;height:32px;
+  border-bottom:2px solid transparent;padding:0 0 8px;transition:color .14s}
+.ah-tabs .tab b{font-weight:500}
+.ah-tabs .tab span{font-size:13px;color:rgba(255,255,255,.4);font-variant-numeric:tabular-nums}
+.ah-tabs .tab.on{color:#fff;border-bottom-color:var(--red)}
+.ah-tabs .tab.on span{color:rgba(255,255,255,.62)}
+.ah-tabs button.tab:hover{color:rgba(255,255,255,.88)}
+.ah-tabs button.tab:disabled{opacity:.45;cursor:default}
+.ah-tabs button.tab:disabled:hover{color:rgba(255,255,255,.55)}
+.ah-tabs .sp{flex:1}
+/* ── 作者页「筛选」：一颗按钮 + 展开的条件面板 ── */
+/* 头部整块要压在作品网格上面：`.ah-head` 有 isolation:isolate 会自成一个层叠上下文，
+   只给面板加 z-index 出不去，卡片还是盖在面板上（第一版就是这样，面板像被半透明挡住）。 */
+.ah-head{position:relative;z-index:3}
+.ah-tabs{position:relative}
+.af-btn{display:flex;align-items:center;gap:5px;height:30px;padding:0 10px;margin-left:8px;
+  border-radius:8px;background:#232323;color:#a1a1a1;font-size:12.5px;transition:.14s;
+  white-space:nowrap}
+.af-btn .i{width:14px;height:14px;stroke-linecap:round}
+.af-btn:hover{background:#2d2d2d;color:#fff}
+.af-btn.open{background:#2d2d2d;color:#fff}
+.af-btn.on{color:#fff;background:rgba(254,44,85,.16)}
+.af-btn b{display:inline-flex;align-items:center;justify-content:center;min-width:15px;height:15px;
+  padding:0 4px;border-radius:8px;background:var(--red);color:#fff;font-size:10.5px;font-weight:500}
+/* 作者主页「钉住头部」（筛选旁的图钉按钮）：开启后 #gridHead 吸顶，滚动只滚作品列表，
+   上面的资料/标签栏/筛选不跟着滚走。滚动容器还是 #viewGrid（scrollTop、加载更多、
+   首尾跳转、返回恢复位置全照旧），只是头部 sticky 在上面。 */
+/* 首尾跳转/加载更多不变 */
+#viewGrid.pin-head{padding-top:0}
+#viewGrid.pin-head #gridHead{position:sticky;top:0;z-index:5}
+/* 原来 .ah-head 用 margin-top:-8px 抵消 .page 的 8px 上内边距：钉住时 padding-top 归零
+   + 边距归零，静止外观不变；头部换成不透明底，盖住从下面滚过去的卡片 */
+#viewGrid.pin-head .ah-head{margin-top:0;background:var(--bg)}
+#viewGrid.pin-head.pin-stuck .ah-head{box-shadow:0 1px 0 rgba(255,255,255,.07),0 14px 26px -16px rgba(0,0,0,.8)}
+/* 推荐/最新页的筛选面板直接挂在 .page-head 里 —— 它得有定位上下文，
+   否则 absolute 会跑到视口右下（作者页那边是 .ah-head 兜着的） */
+#gridHead{position:relative}
+.af-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:40;width:460px;padding:14px 16px 12px;
+  border-radius:12px;background:#1e1e1e;border:1px solid rgba(255,255,255,.08);
+  box-shadow:0 12px 34px rgba(0,0,0,.5);cursor:default}
+.af-pop .af-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.af-pop .af-head b{font-size:13px;color:#fff;font-weight:500}
+.af-pop .af-reset{color:#9a9a9a;font-size:12px}
+.af-pop .af-reset:hover{color:var(--red)}
+.af-pop .af-row{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.af-pop .af-row>i{width:48px;flex:none;font-style:normal;font-size:12px;color:#8b8b8b}
+.af-pop .af-seg{display:flex;flex-wrap:wrap;gap:6px}
+.af-pop .af-seg button{height:26px;padding:0 10px;border-radius:13px;background:#2a2a2a;
+  color:#b6b6b6;font-size:12px;transition:.13s}
+.af-pop .af-seg button:hover{background:#343434;color:#fff}
+.af-pop .af-seg button.on{background:rgba(254,44,85,.18);color:#fff}
+.af-pop .af-kw{flex:1;height:30px;padding:0 10px;border-radius:8px;background:#2a2a2a;
+  color:#eee;font-size:12.5px;border:1px solid transparent;outline:none}
+.af-pop .af-kw:focus{border-color:rgba(254,44,85,.5)}
+.af-pop .af-tip{margin-top:2px;font-size:11.5px;color:#6f6f6f;line-height:1.5}
+/* 作者列表的筛选面板条件多（12 行），给个上限，别顶出屏幕 */
+.af-pop{max-height:min(76vh,640px);overflow-y:auto;scrollbar-width:thin}
+/* 日期区间：两个原生 date 选择器 + 中间「至」 */
+.af-pop .af-dates{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+.af-pop .af-date{flex:1;min-width:120px;height:30px;padding:0 7px;border-radius:8px;background:#2a2a2a;
+  color:#eee;font-size:12px;font-family:inherit;border:1px solid transparent;outline:none;
+  color-scheme:dark}
+.af-pop .af-date:focus{border-color:rgba(254,44,85,.5)}
+.af-pop .af-date::-webkit-calendar-picker-indicator{filter:invert(.65);cursor:pointer;opacity:.8}
+.af-pop .af-date::-webkit-calendar-picker-indicator:hover{opacity:1}
+.af-pop .af-dash{flex:none;font-size:11.5px;color:#6f6f6f}
+.af-pop .af-clear{flex:none;width:24px;height:24px;border-radius:12px;background:#2a2a2a;
+  color:#9a9a9a;font-size:14px;line-height:1}
+.af-pop .af-clear:hover{background:#3a2226;color:#fe2c55}
+/* 作者卡片上「区间 N 个」 */
+.author-card .win-n{font-weight:500;color:var(--red)}
+
+/* ══════════════════════════════════════════════════════
+   播放页（推荐流点开的沉浸弹层，非 /video 详情页）
+   ══════════════════════════════════════════════════════ */
+.play{position:fixed;inset:0;z-index:90;background:#000;overflow:hidden;user-select:none}
+.p-bg{position:absolute;inset:0;overflow:hidden}
+.p-blur{position:absolute;inset:-80px;background-image:var(--cover,none);
+  background-size:cover;background-position:center;
+  filter:blur(70px) brightness(.26) saturate(1.2);transform:scale(1.1)}
+
+.p-stage{position:absolute;inset:0;z-index:1}
+/* 当前这一条单独一层，拖动时整层跟手平移；相邻那条是 p-peek 预览层 */
+/* 底部给控制条留 60px（进度条 12 + 按钮行 48）：画面在它上方收口，
+   不再被控制条压住下半截——原版也是画面到控制条上沿就结束。 */
+.p-slide{position:absolute;inset:0 0 60px 0;z-index:2;will-change:transform;backface-visibility:hidden}
+.p-stage video{width:100%;height:100%;object-fit:contain;display:block;background:transparent}
+.p-stage video[hidden]{display:none}
+.p-peek{position:absolute;inset:0;z-index:1;overflow:hidden;background:#0b0b0b;
+  transform:translateY(100%);display:flex;align-items:center;justify-content:center;
+  will-change:transform;backface-visibility:hidden}
+.p-peek[hidden]{display:none}
+.p-peek img{width:100%;height:100%;object-fit:contain;
+  user-select:none;-webkit-user-drag:none}
+/* 图文作品（aweme_type 68）：站内直接翻图看，不用跳抖音 */
+.p-img{position:absolute;inset:0;z-index:2;overflow:hidden}
+.p-img[hidden]{display:none}
+.p-img-track{position:absolute;inset:0;display:flex;will-change:transform;
+  backface-visibility:hidden}
+.p-img-item{flex:0 0 100%;height:100%;display:flex;align-items:center;justify-content:center}
+.p-img-item img,.p-img-item video{max-width:min(100%,760px);max-height:100%;object-fit:contain;
+  user-select:none;-webkit-user-drag:none;border-radius:2px}
+/* 图文里夹的视频片段：自己播自己的，占用和图片一样的位置 */
+.p-img-item video{display:block;background:#0b0b0b;position:relative}
+/* 单段视频淡出时露出的「封面定格」底图（首帧抓帧，垫在视频下面） */
+.p-img-item .p-img-under{position:absolute;inset:0;margin:auto;
+  max-width:min(100%,760px);max-height:100%;object-fit:contain;border-radius:2px;
+  user-select:none;-webkit-user-drag:none}
+/* 单图作品照抖音的节奏循环：展示 → 297ms 淡出 → 402ms 定格 → 407ms 淡入，周期 5506ms */
+.p-img-item.single img{animation:imgPulse 5.506s linear infinite}
+@keyframes imgPulse{
+  0%,79.8%{opacity:1}
+  85.2%{opacity:0}
+  92.6%{opacity:0}
+  100%{opacity:1}
+}
+.p-img.paused .p-img-item img{animation-play-state:paused}
+/* 本地归档的单图作品跟合成视频一致：静止铺满整首音乐，不走上面的脉冲循环 */
+.p-img-item.single.still img{animation:none}
+.p-img-nav{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;
+  border-radius:50%;background:rgba(0,0,0,.4);color:#fff;font-size:24px;line-height:1;
+  display:grid;place-items:center;transition:.14s;backdrop-filter:blur(3px);z-index:3}
+.p-img-nav:hover{background:rgba(0,0,0,.62)}
+.p-img-nav[hidden]{display:none}
+.p-img-nav.l{left:max(24px,calc(50% - 400px))}
+.p-img-nav.r{right:max(112px,calc(50% - 400px))}
+.p-img-idx{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);
+  padding:3px 11px;border-radius:12px;background:rgba(0,0,0,.5);color:#fff;
+  font-size:12px;letter-spacing:.5px;z-index:3}
+/* 相邻那一条的文案预览：上滑时跟着画面一起从下面升上来，而不是画面先到、文案后冒 */
+.p-peek-info{position:absolute;left:16px;bottom:76px;max-width:min(620px,56vw);
+  text-align:left;color:#fff;font-size:15px;line-height:1.5;z-index:2;pointer-events:none}
+.p-peek-info .who{font-size:17px;font-weight:600;margin-bottom:8px}
+.p-peek-info .txt{opacity:.92;display:-webkit-box;-webkit-line-clamp:3;
+  -webkit-box-orient:vertical;overflow:hidden}
+
+.p-cue{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;
+  opacity:0;transition:opacity .16s}
+.p-cue.show{opacity:1}
+.p-cue i{width:78px;height:78px;border-radius:50%;background:rgba(0,0,0,.34);
+  display:grid;place-items:center;backdrop-filter:blur(2px)}
+.p-cue i::after{content:"";border-style:solid;border-width:13px 0 13px 21px;
+  border-color:transparent transparent transparent #fff;margin-left:6px}
+
+/* 全局提示：body 级 fixed 居中（不能放播放页里 —— 网格页 #viewPlay hidden，
+   提示会变成 0×0 静默失败）。z 取 145：压得住播放页/浮条/图片放大层，
+   又低于确认框(150)，弹确认时不会盖住按钮。 */
+.p-toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.94);
+  z-index:145;padding:9px 18px;border-radius:8px;background:rgba(0,0,0,.72);
+  color:#fff;font-size:13px;opacity:0;pointer-events:none;transition:.16s}
+.p-toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+/* 顶部：关闭 + 搜索 + 弹 */
+.p-top{position:absolute;left:0;right:0;top:0;height:64px;z-index:6;
+  display:flex;align-items:center;gap:14px;padding:0 16px;
+  background:linear-gradient(to bottom,rgba(0,0,0,.38),transparent)}
+.p-round{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.14);
+  display:grid;place-items:center;color:#fff;transition:.14s;flex:none}
+.p-round .i{width:17px;height:17px;stroke-width:2}
+.p-round:hover{background:rgba(255,255,255,.26)}
+.p-round.sm{width:26px;height:26px;background:none}
+.p-round.sm .i{width:17px;height:17px}
+.p-round.sm:hover{background:rgba(255,255,255,.14)}
+
+.p-search{display:flex;align-items:center;width:280px;height:36px;border-radius:8px;
+  background:rgba(255,255,255,.10);transition:.14s}
+.p-search:focus-within{background:rgba(255,255,255,.17)}
+.p-search input{flex:1;min-width:0;height:100%;padding:0 12px;font-size:13px;color:#fff}
+.p-search input::placeholder{color:rgba(255,255,255,.55)}
+.p-search button{width:38px;height:100%;display:grid;place-items:center;
+  color:rgba(255,255,255,.65);border-radius:0 8px 8px 0}
+.p-search button:hover{color:#fff}
+.p-search .i{width:15px;height:15px}
+
+.p-topright{margin-left:auto;display:flex;align-items:center;gap:10px}
+
+/* 右侧竖排：头像 42 ／ 图标 28 ／ 数字 15 */
+.p-rail{position:absolute;right:20px;bottom:76px;z-index:5;
+  display:flex;flex-direction:column;align-items:center;
+  will-change:transform,opacity}
+.p-rail .rail-btn{width:44px;height:44px;display:grid;place-items:center;
+  color:#fff;opacity:.92;transition:.14s;margin-bottom:14px}
+.p-rail .rail-btn .i{width:28px;height:28px;stroke-width:1.5}
+.p-rail .rail-btn:hover{opacity:1;transform:scale(1.06)}
+
+.rail-ava{position:relative;width:42px;height:42px;border-radius:50%;flex:none;margin-bottom:22px}
+.rail-ava img{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#2c2c2c;
+  border:1.5px solid rgba(255,255,255,.9)}
+.rail-ava .plus{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);
+  width:17px;height:17px;border-radius:50%;background:var(--red);color:#fff;
+  display:grid;place-items:center;font-size:13px;line-height:1;font-style:normal}
+
+.rail-act{position:relative;display:flex;flex-direction:column;align-items:center;color:#fff;
+  transition:.14s;width:48px;margin-bottom:2px}
+.rail-act[hidden]{display:none}
+/* 删除：悬停变红提示危险性 */
+.rail-act.danger:hover:not([disabled]){color:#ff5f5f}
+.rail-act.danger:hover:not([disabled]) em{color:#ff5f5f}
+/* 本地赞 / 本地收藏：跟线上那两个区分开，用虚线小圆点标一下 */
+.rail-act#pLocalLike .ico,.rail-act#pLocalFav .ico{opacity:.9}
+.rail-caret{position:absolute;right:2px;top:14px;font-style:normal;font-size:10px;line-height:1;
+  color:rgba(255,255,255,.65);padding:3px;cursor:pointer}
+.rail-caret:hover{color:#fff}
+.rail-act .ico{height:45px;display:grid;place-items:center}
+.rail-act .ico .i{width:28px;height:28px;stroke-width:1.6}
+.rail-act em{font-style:normal;font-size:14px;line-height:20px;margin-top:1px;color:rgba(255,255,255,.9);
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+.rail-act:hover .ico{transform:scale(1.06)}
+.rail-act.on{color:var(--red)}
+.rail-act.on .ico .i{fill:var(--red);stroke:var(--red)}
+.rail-act.on em{color:var(--red)}
+/* 收藏用黄色（点赞是红色），跟卡片右上角的收藏角标同一个色 */
+.rail-act#pFav.on,.rail-act#pLocalFav.on{color:#ffb02e}
+.rail-act#pFav.on .ico .i,.rail-act#pLocalFav.on .ico .i{fill:#ffb02e;stroke:#ffb02e}
+.rail-act#pFav.on em,.rail-act#pLocalFav.on em{color:#ffb02e}
+.rail-act.pop .ico{animation:pop .34s ease}
+/* 已归档：变灰禁用（防二次下载）；归档中可点但没反应 */
+.rail-act.arch{opacity:.55;cursor:default}
+.rail-act.arch:hover .ico{transform:none}
+.rail-act.arch em{color:#3f9d76}
+@keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.28)}100%{transform:scale(1)}}
+
+.rail-disc{display:flex;flex-direction:column;align-items:center;gap:4px;color:#fff;
+  margin-top:14px;width:56px}
+.rail-disc .i{width:40px;height:40px;stroke-width:1.3}
+.rail-disc em{font-style:normal;font-size:12px;line-height:17px;color:rgba(255,255,255,.9)}
+.rail-disc.spin .i{animation:spin 6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* 左下信息：@作者 18 ／ 日期 12 ／ 标题 14/20 ／ 话题 #FACE15 */
+.p-info{position:absolute;left:16px;bottom:76px;z-index:5;max-width:min(620px,56vw);
+  will-change:transform,opacity}
+.p-who{display:flex;align-items:center;font-size:18px;line-height:26px;
+  color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.45)}
+.p-who .at{font-weight:500}
+.p-who b{font-weight:500;font-size:18px;cursor:pointer}
+.p-who b:hover{text-decoration:underline;text-underline-offset:3px}
+.p-who i{font-style:normal;color:rgba(255,255,255,.9);font-size:12px;margin-left:8px}
+.p-title{margin-top:4px;font-size:14px;line-height:20px;color:#fff;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+  text-shadow:0 1px 4px rgba(0,0,0,.45);word-break:break-word}
+.p-title.open{display:block;-webkit-line-clamp:unset}
+/* 文案展开/收起：只有被截断（超过 3 行）才显示 */
+.p-more{display:none;margin-top:3px;font-size:12px;line-height:18px;
+  color:rgba(255,255,255,.65);cursor:pointer;user-select:none;
+  text-shadow:0 1px 4px rgba(0,0,0,.45)}
+.p-more.show{display:inline-block}
+.p-more:hover{color:#fff}
+/* 文件名：文案下面一行小字，单行省略，悬停看完整路径，点一下复制完整路径 */
+.p-fname{display:none;margin-top:3px;font-size:12px;line-height:17px;
+  color:rgba(255,255,255,.55);text-shadow:0 1px 4px rgba(0,0,0,.45);
+  word-break:break-all;cursor:pointer;
+  -webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.p-fname.show{display:-webkit-box}
+.p-fname:hover{color:rgba(255,255,255,.85)}
+/* 文件大小：跟路径同一行、放在前面，用 | 隔开；比路径小一号 */
+.p-size{font-size:11px;color:rgba(255,255,255,.42);
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+.p-size[hidden]{display:none}
+.p-title .tag{color:var(--topic)}
+.p-title .tag:hover{text-decoration:underline}
+.p-chips{display:flex;align-items:center;gap:8px;margin-top:10px}
+.p-chip{display:flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:6px;
+  background:rgba(255,255,255,.13);color:#fff;font-size:12px;max-width:340px;
+  transition:.14s;backdrop-filter:blur(6px)}
+.p-chip:hover{background:rgba(255,255,255,.22)}
+.p-chip b{font-weight:400;color:rgba(255,255,255,.6);flex:none}
+.p-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p-chip .i{width:11px;height:11px;margin-left:2px;opacity:.7}
+
+/* 底部控制条：progress 12 + bar 48 */
+.p-bar{position:absolute;left:0;right:0;bottom:0;z-index:7;
+  background:linear-gradient(to top,rgba(0,0,0,.66),rgba(0,0,0,.2) 74%,transparent)}
+.p-track{position:relative;height:12px;padding:5px 0;margin:0 8px;cursor:pointer}
+/* 进度条照真站实测（2026-11-13 抓 `.xgplayer-progress`，见 _tools/realprog.py）：
+   **2px 高**、不吃 hover 变粗；底槽 rgba(255,255,255,.3)、已播 rgba(255,255,255,.4)，圆角 4px。
+   真站整条很淡，几乎只是"一条白线"，不能做亮白或红。 */
+.p-track-bg,.p-track-buf,.p-track-fill{position:absolute;left:0;top:5px;height:2px;border-radius:4px}
+.p-track-bg{right:0;background:rgba(255,255,255,.3)}
+.p-track-buf{background:rgba(255,255,255,.32);width:0}
+.p-track-fill{background:rgba(255,255,255,.4);width:0}
+/* 真站没有圆点也没有时间气泡，这里只在**拖拽时**给一点反馈用 */
+.p-track-dot{position:absolute;top:7px;width:8px;height:8px;border-radius:50%;
+  background:rgba(255,255,255,.85);transform:translate(-50%,0);opacity:0;
+  transition:opacity .12s}
+.p-track.dragging .p-track-dot{opacity:1}
+.p-track-tip{position:absolute;bottom:16px;transform:translateX(-50%);background:rgba(0,0,0,.7);
+  color:rgba(255,255,255,.9);font-size:11px;padding:1px 6px;border-radius:4px;opacity:0;
+  pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.p-track.dragging .p-track-tip{opacity:1}
+/* 从大屏点进来时：进度条上显示金色起止点游标 + 金色片段区（大屏格子太小不好拖，在播放页用大进度条调） */
+.p-sel{position:absolute;top:4px;height:4px;border-radius:2px;background:rgba(255,209,102,.45);z-index:1;pointer-events:none}
+.p-sel.on{background:rgba(255,209,102,.85)}
+.p-sel[hidden],.p-trim[hidden],.p-trim-tip[hidden]{display:none}
+.p-trim{position:absolute;top:50%;width:14px;height:24px;margin:-12px 0 0 -7px;border-radius:4px;background:#ffd166;
+  box-shadow:0 0 0 1px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.45);z-index:8;cursor:ew-resize;touch-action:none;opacity:.92;transition:opacity .12s}
+.p-trim::after{content:"";position:absolute;left:50%;top:5px;bottom:5px;width:2px;margin-left:-1px;border-radius:1px;background:rgba(0,0,0,.35)}
+.p-trim:hover,.p-trim.drag{opacity:1;box-shadow:0 0 0 2px rgba(255,209,102,.95),0 3px 10px rgba(0,0,0,.5)}
+.p-trim-tip{position:absolute;left:18px;bottom:100%;margin-bottom:4px;padding:3px 7px 3px 9px;border-radius:6px;
+  background:rgba(0,0,0,.72);color:#ffe3a0;font-size:12px;line-height:1.5;white-space:nowrap;pointer-events:auto;z-index:9;
+  display:flex;align-items:center;gap:5px}
+.p-trim-tip .pt-seg{font-size:11px;color:#ffe3a0;font-variant-numeric:tabular-nums;padding:0 1px}
+.p-trim-tip .pt-btn{height:18px;line-height:16px;padding:0 6px;border-radius:4px;font-size:11px;cursor:pointer;
+  border:1px solid rgba(255,209,102,.45);background:rgba(255,209,102,.12);color:#ffe3a0;font-family:inherit;white-space:nowrap}
+.p-trim-tip .pt-btn:hover{background:rgba(255,209,102,.28)}
+.p-trim-tip .pt-btn:disabled{opacity:.35;cursor:default}
+.p-bar.ptrim-dragging .p-track{cursor:ew-resize}
+/* 起止点游标拖动时的低清预览帧气泡（挂在 fullscreen 容器或 body 下，fixed 定位） */
+.tprev{position:fixed;z-index:2147483000;pointer-events:none;padding:3px 9px;border-radius:999px;background:#0b0b0d;
+  border:1px solid rgba(255,209,102,.62);box-shadow:0 6px 18px rgba(0,0,0,.6);white-space:nowrap}
+.tprev[hidden]{display:none}
+.tprev b{font-size:11px;font-weight:500;line-height:16px;color:#ffe3a0;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* 进度条悬浮小图气泡（所有播放器共用，挂在 fullscreen 容器或 body 下） */
+.hthumb{position:fixed;z-index:2147483000;pointer-events:none;padding:3px 3px 2px;border-radius:7px;
+  background:#0b0b0d;border:1px solid rgba(255,255,255,.26);box-shadow:0 8px 24px rgba(0,0,0,.6);
+  display:flex;flex-direction:column;align-items:center;gap:2px}
+.hthumb[hidden]{display:none}
+.hthumb img{display:block;width:auto;max-width:176px;max-height:96px;min-width:60px;height:auto;
+  border-radius:4px;background:#000}
+.hthumb img:not([src]){display:none;min-width:0}
+.hthumb b{font-size:11px;font-weight:500;line-height:15px;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* 图文作品的进度条是**一段一段**的：每张图/每段视频各占一段，段与段之间留缝，
+   段内单独走（真站就是 2px 的 `xgplayer-progress-inner`，一段一段 flex）。 */
+.p-segs{position:absolute;left:0;right:0;top:5px;height:2px;display:flex;
+  gap:4px;pointer-events:none}
+.p-segs i{flex:1;position:relative;overflow:hidden;border-radius:4px;
+  background:rgba(255,255,255,.3)}
+.p-segs i>b{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.4);
+  border-radius:4px}
+.p-track.segs .p-track-bg,.p-track.segs .p-track-buf,.p-track.segs .p-track-fill,
+.p-track.segs .p-track-dot{opacity:0}
+
+/* 底部控制条：照抖音 xgplayer 的实测尺寸（控制条 48 高）：
+   左：播放 32×32 + 时间 13px（当前白 / 总时长白 50%）；
+   右：连播、清屏 68×32（26×14 开关 + 文字），智能、倍速 40×32 纯文字，
+       音量、全屏 32×32 图标。文字 13px 纯白，hover **不变色、不加底色**（跟原版一致）。 */
+.p-bar-row{display:flex;align-items:center;height:48px;padding:0 16px 0 10px}
+
+.pb-play{width:32px;height:32px;display:grid;place-items:center;color:#fff;flex:none}
+.pb-play .i{width:18px;height:18px}
+.pb-time{display:flex;align-items:baseline;gap:4px;font-size:13px;line-height:18px;
+  font-variant-numeric:tabular-nums;color:rgba(255,255,255,.5);margin-left:8px;flex:none}
+.pb-time b{font-weight:400;color:#fff}
+.pb-time i{font-style:normal;color:rgba(255,255,255,.35)}
+
+.pb-right{display:flex;align-items:center;gap:4px;flex:none;margin-left:auto}
+/* 每个「按钮 + 它自己的菜单」一组，菜单的定位父级就是这一组，所以永远弹在该按钮正上方 */
+.pb-host{position:relative;display:flex;align-items:center}
+.pb-act{display:flex;align-items:center;justify-content:center;gap:7px;height:32px;
+  padding:0 10px;border-radius:6px;color:#fff;font-size:13px;line-height:1;
+  white-space:nowrap}
+.pb-act em{font-style:normal;line-height:1}
+.pb-act.on{color:#fff}
+/* 连播 / 清屏 前面那个小胶囊开关（原版就是开关，不是图标） */
+.pb-act .sw{position:relative;flex:none;width:26px;height:14px;border-radius:7px;
+  background:rgba(255,255,255,.24);transition:background .16s}
+.pb-act .sw::after{content:'';position:absolute;left:2px;top:2px;width:10px;height:10px;
+  border-radius:50%;background:#fff;transition:transform .16s}
+.pb-act.on .sw{background:var(--red)}
+.pb-act.on .sw::after{transform:translateX(12px)}
+
+.pb-icon{flex:none;width:32px;height:32px;display:grid;place-items:center;color:#fff;
+  border-radius:6px}
+.pb-icon .i{width:18px;height:18px}
+.pb-icon.off{opacity:.5}
+
+/* 音量：点/悬停喇叭 → 弹出一个竖向滑杆的浮层（跟倍速、清晰度一样的「下拉框」形态，
+   不是以前那种横向展开的内联滑杆）。浮层里上方是百分比数字，下面 4px 宽的竖槽。 */
+.p-vol{position:relative;display:flex;align-items:center;color:#fff}
+.pb-menu[hidden]{display:none}
+/* 用两个类提高优先级，压过下面通用的 .pb-menu（right:0 / min-width:112px） */
+.pb-menu.vol-menu{left:50%;right:auto;transform:translateX(-50%);bottom:52px;
+  width:46px;min-width:0;padding:9px 0 11px;
+  display:flex;flex-direction:column;align-items:center;gap:9px}
+/* 图标和浮层之间那段空隙用透明块桥起来，鼠标往上挪不会掉出去把浮层关掉 */
+.p-vol::before{content:'';position:absolute;left:50%;bottom:100%;
+  width:46px;height:22px;transform:translateX(-50%)}
+.pb-menu.vol-menu[hidden]{display:none}
+.vm-val{font-size:12px;line-height:1;color:rgba(255,255,255,.82);
+  font-variant-numeric:tabular-nums;user-select:none}
+.vm-track{position:relative;width:4px;height:86px;border-radius:2px;
+  background:rgba(255,255,255,.28);cursor:pointer;touch-action:none}
+.vm-track::before{content:'';position:absolute;inset:0 -12px}   /* 加宽可抓取范围 */
+.vm-fill{position:absolute;left:0;bottom:0;width:100%;height:70%;
+  border-radius:2px;background:#fff}
+.vm-dot{position:absolute;left:50%;bottom:70%;width:10px;height:10px;border-radius:50%;
+  background:#fff;transform:translate(-50%,50%);box-shadow:0 0 0 1px rgba(0,0,0,.18);
+  transition:bottom .06s linear}
+.vm-track:active .vm-dot{transform:translate(-50%,50%) scale(1.15)}
+
+/* 清晰度 / 倍速菜单：从**自己那个按钮的正上方**弹出（水平居中对齐按钮），
+   定位父级是 .pb-host。宽度贴着内容走（以前 112 太宽，空出一大截）。 */
+.pb-menu{position:absolute;left:50%;right:auto;bottom:52px;transform:translateX(-50%);
+  min-width:0;padding:5px 4px;
+  border-radius:8px;background:rgba(26,26,28,.97);box-shadow:0 10px 30px rgba(0,0,0,.55);
+  z-index:9;backdrop-filter:blur(8px)}
+.pb-menu button{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  width:100%;height:30px;padding:0 8px;border-radius:5px;
+  color:rgba(255,255,255,.8);font-size:12.5px;white-space:nowrap}
+.pb-menu button:hover{background:rgba(255,255,255,.1);color:#fff}
+.pb-menu button.on{color:var(--red)}
+.pb-menu button.on::after{content:'✓';font-size:11px;line-height:1}
+.pb-menu .pb-menu-tip{padding:6px 10px;color:rgba(255,255,255,.45);font-size:12px}
+
+/* 清屏 */
+/* 清屏：只收文案和右侧按钮（+ 顶部搜索），**底部控制条要留着**
+   —— 不然清了屏就没法暂停/拖进度/退出清屏了。 */
+.play.cleaned .p-top,
+.play.cleaned .p-rail,
+.play.cleaned .p-info{opacity:0;pointer-events:none;transition:opacity .2s}
+
+/* 播放页弹幕层（直播录屏 _弹幕.txt）：叠在画面之上、控制条之下；清屏时一起隐藏 */
+.p-dm{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3;opacity:var(--dmo,1);
+  font-weight:700;line-height:1.15;letter-spacing:.5px}
+.p-dm[hidden]{display:none}
+.p-dm .dm-i{position:absolute;left:0;top:0;white-space:nowrap;color:#fff;will-change:transform;
+  text-shadow:0 0 2px #000,1px 1px 2px #000,-1px -1px 2px #000,1px -1px 2px #000,-1px 1px 2px #000}
+.p-dm .dm-i[data-c="1"]{color:#ffe95c}
+.p-dm .dm-i[data-c="2"]{color:#8dff8d}
+.p-dm .dm-i[data-c="3"]{color:#7fe4ff}
+.p-dm .dm-i[data-c="4"]{color:#ff9ee6}
+.play.cleaned .p-dm{opacity:0}
+
+/* 弹幕设置面板（播放页「弹幕」按钮 / 转码压缩面板「弹幕设置…」弹出；透明度/区域/字体/字号/速度） */
+.dm-set{position:fixed;z-index:210;width:296px;max-width:94vw;background:#1e1e1e;border:1px solid #343434;
+  border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.7);padding:12px 14px 10px;color:#e6e6ec}
+.dm-set[hidden]{display:none}
+.dms-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.dms-head b{font-size:14px;color:#fff}
+.dms-head .x{width:26px;height:26px;border-radius:7px;color:#9a9aa6;font-size:16px;line-height:1}
+.dms-head .x:hover{background:#2e2e2e;color:#fff}
+.dms-row{display:flex;align-items:center;gap:10px;height:36px}
+.dms-row>span{flex:none;width:62px;font-size:12.5px;color:#a8a8b4}
+.dms-row select{flex:1;min-width:0;height:28px;border-radius:7px;background:#2a2a2a;border:1px solid #3a3a3a;
+  color:#eee;padding:0 6px;font-size:12.5px;outline:none}
+.dms-row input[type=range]{flex:1;min-width:0;accent-color:#fe2c55}
+.dms-row b{flex:none;width:42px;text-align:right;font-size:12px;color:#cfcfd8;font-weight:500}
+.dms-sw{flex:none;min-width:50px;height:26px;border-radius:13px;background:#3a3a3a;color:#c8c8d0;
+  font-size:12px;padding:0 10px}
+.dms-sw.on{background:rgba(254,44,85,.92);color:#fff}
+.dms-note{margin-top:6px;font-size:11px;color:#7d7d88;line-height:1.5}
+
+/* 转码压缩面板里的「弹幕版」区：弹幕设置按钮 + 各分辨率合成行 */
+.tm-dm-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.tm-btn{height:30px;padding:0 12px;border-radius:8px;background:#2f2f2f;border:1px solid #3d3d3d;
+  color:#e8e8ee;font-size:12.5px}
+.tm-btn:hover{background:#3b3b3b;color:#fff}
+.tm-dm-tip{flex:1;min-width:150px;font-size:11.5px;color:#7d7d88;line-height:1.5}
+.tm-dm-list{margin-top:2px}
+.tm-dm-row{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:9px;background:#252525;
+  border:1px solid #303030;margin-bottom:6px}
+.tm-dm-row .tm-r{font-size:13px;color:#fff;font-weight:600;flex:none;width:62px}
+.tm-dm-row .tm-i{flex:1;min-width:0;font-size:12px;color:#9d9da8;line-height:1.5}
+.tm-dm-row .tm-note{color:#ffb020;font-size:11px;margin-left:6px}
+.tm-dm-row button{flex:none;height:28px;padding:0 10px;border-radius:7px;font-size:12px;background:#333;color:#e2e2e8}
+.tm-dm-row button:hover:not(:disabled){background:#404040;color:#fff}
+.tm-dm-row button:disabled{opacity:.5;cursor:default}
+.tm-dm-row button.del{color:#ff7f96}
+.tm-dm-row button.del:hover{background:rgba(254,44,85,.18)}
+
+/* ══════════ 补全资料弹窗 ══════════ */
+.modal{position:fixed;inset:0;z-index:120;display:grid;place-items:center}
+.modal-bg{position:absolute;inset:0;background:rgba(0,0,0,.7)}
+.modal-box{position:relative;width:min(560px,92vw);max-height:86vh;display:flex;flex-direction:column;
+  background:#1e1e1e;border:1px solid #2e2e2e;border-radius:12px;
+  box-shadow:0 26px 70px rgba(0,0,0,.7);overflow:hidden}
+.modal-head{height:54px;flex:none;display:flex;align-items:center;justify-content:space-between;
+  padding:0 18px;border-bottom:1px solid #2a2a2a;font-size:15px}
+.modal-head .x{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:#8a8a8a}
+.modal-head .x .i{width:15px;height:15px;stroke-width:2}
+.modal-head .x:hover{background:#2c2c2c;color:#fff}
+.modal-body{padding:16px 18px 14px;overflow-y:auto}
+
+.m-author{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.m-author .ava{width:46px;height:46px;border-radius:50%;object-fit:cover;background:#2c2c2c}
+.m-name{font-size:15px;font-weight:600}
+.m-sub{font-size:12px;color:var(--t3);margin-top:3px;word-break:break-all}
+
+.fld{display:block}
+.fld i{font-style:normal;font-size:12px;color:#a1a1a1;display:block;margin-bottom:7px}
+.fld-row{display:flex;gap:8px}
+.fld-row input{flex:1;height:38px;padding:0 12px;border-radius:8px;background:#262626;
+  border:1px solid #333;font-size:13px;color:#fff}
+.fld-row input:focus{border-color:#4a4a4a;background:#2c2c2c}
+.go{flex:none;padding:0 18px;border-radius:8px;background:var(--red);color:#fff;
+  font-size:13px;font-weight:500}
+.go:hover{background:#e6244b}
+.go:disabled{background:#3a2530;color:#8b6b75;cursor:default}
+.fld em{display:block;font-style:normal;font-size:11px;color:#6b6b6b;margin-top:7px;line-height:1.5}
+
+.m-status{font-size:12px;color:#a1a1a1;margin:14px 0 8px;min-height:18px;line-height:1.55}
+.m-status.err{color:#ff7f96}
+.m-status.ok{color:#3fbf8a}
+
+.cands{display:flex;flex-direction:column;gap:8px}
+.cand{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:10px;
+  background:#252525;border:1px solid #303030}
+.cand:hover{background:#2c2c2c;border-color:#3d3d3d}
+.cand .ava{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#2c2c2c}
+.cand .c-info{min-width:0;flex:1}
+.cand .c-n{font-size:13.5px;font-weight:500;display:flex;align-items:center;gap:7px}
+.cand .c-n em{font-style:normal;font-size:10.5px;color:#ffb020;background:rgba(255,176,32,.13);
+  padding:1px 6px;border-radius:4px}
+.cand .c-m{font-size:11px;color:var(--t3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cand .use{flex:none;padding:6px 14px;border-radius:15px;background:#363636;color:#e0e0e0;font-size:12px}
+.cand .use:hover{background:var(--red);color:#fff}
+
+.m-foot{display:flex;align-items:center;gap:12px;margin-top:16px;padding-top:12px;
+  border-top:1px solid #2a2a2a}
+.m-tip{flex:1;font-size:11px;color:#6b6b6b;line-height:1.5}
+.link{font-size:12px;color:#5c8ff0;flex:none}
+.link:hover{color:#7ba6ff;text-decoration:underline}
+
+/* 窄屏 */
+@media (max-width:1100px){
+  .grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px 24px}
+  .topsearch{width:min(360px,32vw)}
+  .pb-right #pLoop{display:none}
+}
+@media (max-width:860px){
+  .p-info{max-width:72vw}
+  .pb-right .pb-act em{display:none}
+  .p-rail{right:8px}
+}
+
+/* ═══════════ 我的 ═══════════ */
+.me-hero{display:flex;align-items:center;gap:18px;padding:10px 0 6px}
+.me-ava{width:96px;height:96px;border-radius:50%;background:var(--red);flex:none;
+  display:flex;align-items:center;justify-content:center}
+.me-ava svg{width:52px;height:52px;fill:#fff}
+.me-name{font-size:20px;font-weight:700;line-height:1.3}
+.me-sub{font-size:13px;color:var(--t3);margin-top:7px}
+.me-tabs{display:flex;align-items:center;gap:32px;padding:14px 0 18px;font-size:15px;
+  border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:20px}
+.me-tab{display:flex;align-items:center;gap:7px;height:32px;color:rgba(255,255,255,.6);
+  border-bottom:2px solid transparent;margin-bottom:-19px;padding-bottom:2px}
+.me-tab b{font-weight:500}
+.me-tab.on{color:#fff;border-bottom-color:#fff}
+.me-tabs .sp{flex:1}
+/* 「我的」里点赞/收藏的第二行：本地作品 / 抖音作品 子页签 + 排序下拉 */
+.me-bar{display:flex;align-items:center;gap:10px;padding:0 0 12px;margin:-6px 0 18px;
+  border-bottom:1px solid rgba(255,255,255,.06)}
+.me-bar .s-tabs{margin-left:0}
+/* 收藏夹 chips（收藏页 / 我的-收藏）：全部 / 未分类 / 自定义夹 / 新建 */
+.coll-chips{flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 0}
+.coll-chip{position:relative;display:flex;align-items:center;gap:6px;height:28px;padding:0 12px;
+  border-radius:14px;background:var(--bg-3);color:var(--t2);font-size:12.5px;transition:.14s;
+  white-space:nowrap}
+.coll-chip b{font-weight:400;font-size:11.5px;color:var(--t4)}
+.coll-chip:hover{background:#343434;color:#fff}
+.coll-chip.on{background:rgba(254,44,85,.16);color:#fff}
+.coll-chip.on b{color:#fe2c55}
+.coll-chip .cc-x{position:absolute;right:-4px;top:-6px;width:16px;height:16px;border-radius:50%;
+  background:#3a3a3a;color:#ddd;font-size:11px;line-height:16px;text-align:center;
+  font-style:normal;display:none}
+.coll-chip:hover .cc-x{display:block}
+.cc-new{color:var(--t3);background:none;border:1px dashed rgba(255,255,255,.18)}
+.cc-new:hover{color:#fff;border-color:rgba(255,255,255,.4);background:none}
+/* 收藏卡片拖到 chip 上：目标高亮 */
+.coll-chip.drop-on{background:#fe2c55;color:#fff;box-shadow:0 0 0 2px rgba(254,44,85,.35)}
+.coll-chip.drop-on b{color:#fff}
+/* 拖拽时浮在屏幕顶部的归档条（列表滚下去以后也能扔） */
+#collDropBar{position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:70;
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:min(860px,92vw);
+  padding:10px 14px;border-radius:16px;background:rgba(22,22,24,.97);
+  box-shadow:0 12px 34px rgba(0,0,0,.6);backdrop-filter:blur(14px);
+  border:1px solid rgba(255,255,255,.1)}
+#collDropBar[hidden]{display:none}
+#collDropBar .cdb-tip{font-size:12px;color:var(--t3);padding:0 4px 0 2px}
+#collDropBar .coll-chip{cursor:copy}
+/* 播放页收藏夹菜单 */
+.fav-menu{position:fixed;z-index:90;min-width:172px;max-height:62vh;overflow:auto;padding:6px;
+  border-radius:10px;background:#1f1f1f;border:1px solid #303030;
+  box-shadow:0 12px 32px rgba(0,0,0,.55);font-size:13px}
+.fm-tip{padding:6px 10px 4px;color:var(--t4);font-size:11.5px}
+.fm-item{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;
+  padding:8px 10px;border-radius:7px;color:var(--t1);text-align:left;transition:.12s}
+.fm-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fm-item:hover{background:#2c2c2c}
+.fm-item i{font-style:normal;color:var(--red);opacity:0;font-size:12px}
+.fm-item.on i{opacity:1}
+.fm-new{color:var(--t2)}
+.fm-del{color:#ff7a8a}
+.follow-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.grid[hidden],.follow-grid[hidden]{display:none}
+.follow-grid .mini{flex:none}
+.ah-badge.fail{background:rgba(255,176,32,.14);color:#ffb020}
+/* 线上已注销：号确实存在过，但人已经注销 —— 红线淡色，区别于「待人工」 */
+.ah-badge.gone{background:rgba(255,92,122,.13);color:#ff7a94}
+/* 线上已封号：主页还能进但被平台封禁 —— 比注销更重的红，两者必须一眼分开 */
+.ah-badge.banned{background:rgba(255,59,92,.2);color:#ff5c7a;border:1px solid rgba(255,59,92,.35)}
+/* 私密账号：号活着、没注销也没封，只是没关注看不了内容 → 紫色，跟红/橙/蓝三类都分开 */
+.ah-badge.priv{background:rgba(186,124,255,.16);color:#c9a3ff;border:1px solid rgba(186,124,255,.3)}
+/* 改号账号的「旧号」备注：淡色，不抢新号的视觉焦点 */
+.ah-badge.oldid{background:rgba(255,255,255,.06);color:rgba(255,255,255,.45)}
+.author-card .tick.bad{color:#ffb020}
+/* 「未知·归档」：还没对上抖音号的作者，点一下就能手填/搜索归档 */
+.author-card .tick.unk{color:rgba(255,255,255,.5);background:rgba(255,255,255,.08);
+  padding:1px 7px;border-radius:9px;cursor:pointer;transition:.14s}
+.author-card .tick.unk:hover{background:rgba(255,255,255,.16);color:#fff}
+
+/* 人工补全弹窗 */
+.e-note{display:block;font-style:normal;font-size:12px;color:#8a8a8a;margin-bottom:14px}
+.e-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+.e-grid .fld input,.e-grid .fld select,.fld textarea{width:100%;height:38px;padding:0 12px;
+  border-radius:8px;background:#262626;border:1px solid #303030;color:#f0f0f0;
+  font-size:13px;font-family:inherit;box-sizing:border-box}
+.fld textarea{height:auto;padding:9px 12px;resize:vertical;line-height:1.5}
+.e-grid .fld input:focus,.e-grid .fld select:focus,.fld textarea:focus{
+  border-color:#4a4a4a;background:#2c2c2c;outline:none}
+.e-grid .fld-wide{grid-column:1 / -1}
+.e-grid .fld-row{display:flex;gap:8px}
+.e-grid .fld-row input{flex:1;min-width:0}
+.e-grid .fld-row .mini{height:38px;flex:none;padding:0 14px;white-space:nowrap}
+.e-foot{display:flex;align-items:center;gap:12px;margin-top:16px;padding-top:12px;
+  border-top:1px solid #2a2a2a;justify-content:flex-end}
+.e-err{flex:1;font-size:12px;color:#ff5c7a;line-height:1.6;white-space:pre-line;word-break:break-all}
+.e-foot .go{height:38px}
+/* 「同时改名合并」勾选项 */
+.e-check{display:flex;align-items:flex-start;gap:9px;margin-top:14px;font-size:12.5px;
+  color:#a1a1a1;line-height:1.55;cursor:pointer;user-select:none}
+.e-check input{width:15px;height:15px;margin:1px 0 0;flex:none;accent-color:#fe2c55;cursor:pointer}
+.e-check:hover{color:#d0d0d0}
+
+/* ═══════════ 作者页：背景图（照 douyin.com/user 实测） ═══════════ */
+/* 抖音实测：图只在右侧一块（约 47% 宽），顶边**一直延伸到屏幕最上面**（压在搜索框
+   那一行后面），底边停在「作品 / 抖音作品」标签栏上方，靠左渐隐 + 底渐隐融进页面底色；
+   整块 opacity 0.36，永远抢不了文字。
+   以前用 .ah-head 里的绝对定位做，撑死只能到页面滚动容器的顶（stage-host 上沿），
+   再往上就被裁掉了，所以起点永远和搜索框差一截。现在改成独立的一层（body 直接子级），
+   fixed 跟着 hero 的 rect 走，滚动时同步位移。 */
+#app{position:relative;z-index:1}
+/* 原版这块图是**取中间**的：cover 铺满后上下一起裁，不是贴着顶边裁掉下半截；
+   尺寸也是**固定像素**（实测 douyin.com/user：672×377，right:0，cover，position 0% 0%），
+   拖窗口改宽度时图既不缩放也不换内容，只是跟着右边一起左右移动。 */
+.ahbg{position:fixed;right:0;top:0;width:672px;height:0;z-index:0;pointer-events:none;
+  background-size:cover;background-position:center center;background-repeat:no-repeat;
+  opacity:.36;filter:brightness(.8) saturate(1.02);
+  -webkit-mask-image:linear-gradient(to left,#000 0%,#000 46%,rgba(0,0,0,.72) 66%,
+    rgba(0,0,0,.3) 84%,rgba(0,0,0,0) 100%);
+  mask-image:linear-gradient(to left,#000 0%,#000 46%,rgba(0,0,0,.72) 66%,
+    rgba(0,0,0,.3) 84%,rgba(0,0,0,0) 100%)}
+/* 底边化进页面底色，别在标签栏那一行留一条横切线 */
+.ahbg i{position:absolute;inset:0;display:block;
+  background:linear-gradient(180deg,rgba(22,22,22,0) 0%,rgba(22,22,22,.06) 44%,
+    rgba(22,22,22,.42) 72%,rgba(22,22,22,.78) 90%,var(--bg) 100%)}
+/* 顶栏让出底色，背景图才能从屏幕顶一路铺下来；搜索框自己有底色，照样看得清 */
+body.ahbg-on .topbar{background:transparent}
+
+.ah-head{position:relative;isolation:isolate;
+  margin:-8px -28px 0;padding:8px 28px 0}
+.ah-head>*{position:relative;z-index:1}
+.author-hero{position:relative}
+.author-hero>*{position:relative;z-index:1}
+.ah-side{flex-direction:column;align-items:flex-end;gap:12px}
+.ah-dybtns{display:flex;align-items:center;gap:12px}
+.dy-btn{height:33px;padding:0 16px;border-radius:12px;font-size:14px;font-weight:500;
+  display:inline-flex;align-items:center;justify-content:center;transition:.14s;white-space:nowrap}
+.dy-btn.on{background:#fe2c55;color:#fff}
+.dy-btn.on:hover{background:#ff3d63}
+.dy-btn.off{background:rgba(255,255,255,.35);color:#fff}
+.dy-btn.off:hover{background:rgba(255,255,255,.45)}
+.dy-btn.ghost{background:rgba(255,255,255,.35);color:#fff}
+.dy-btn.ghost:hover{background:rgba(255,255,255,.45)}
+/* 作者主页右侧工具按钮：两行（上行 找同源/重新抓取/删除，下行 抖音打开/人工补全/批量移档） */
+.ah-tools{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.ah-tool-row{display:flex;align-items:center;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+
+/* ═══════════ 抖音真实作品（作者页第二个标签，内嵌网格） ═══════════ */
+.grid.dyw{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:22px 14px}
+.dyw-card{display:block;width:100%;color:inherit;text-decoration:none;text-align:left;
+  border:0;background:none;padding:0;font:inherit;cursor:pointer}
+.dyw-cover{position:relative;aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:#242424}
+.dyw-cover img{width:100%;height:100%;object-fit:cover}
+.dyw-noimg{position:absolute;inset:0;display:grid;place-items:center;color:var(--t4);font-size:12px}
+.dyw-play{position:absolute;left:8px;bottom:8px;display:flex;align-items:center;gap:4px;
+  font-size:12px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none}
+/* 左下角的心 = 抖音线上赞，已赞亮红 */
+.dyw-play.on{color:#fe2c55;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+.dyw-play .i{width:11px;height:11px}
+/* 已点赞 / 已收藏角标（封面右上角那一排，跟着列表接口带回） */
+.dyw-badges{position:absolute;top:8px;right:8px;display:flex;align-items:center;gap:5px;
+  pointer-events:none}
+.dyw-mark{width:20px;height:20px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.45);backdrop-filter:blur(2px)}
+.dyw-mark .i{width:11px;height:11px}
+/* 类名刻意用 mk-* 前缀：全局 .like / .fav 是卡片角标（position:absolute），
+   直接叫 .like 会把圆标甩出封面（overflow:hidden 裁掉 → 看起来没亮红） */
+.dyw-mark.mk-like{color:#fe2c55}
+.dyw-mark.mk-fav{color:#ffb02e}
+/* 「N 图」徽标：图文作品放封面左上角（左下角是线上点赞数，右上角是本地标记） */
+.dyw-nimg{position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:3px;
+  height:20px;padding:0 6px;border-radius:6px;
+  background:rgba(0,0,0,.55);color:#fff;font-size:11px;line-height:1;backdrop-filter:blur(2px)}
+.dyw-nimg .i{width:11px;height:11px;stroke:currentColor;fill:none}
+.dyw-desc{margin-top:8px;font-size:13px;line-height:19px;color:var(--t1);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dyw-meta{display:flex;justify-content:space-between;margin-top:5px;font-size:12px;color:var(--t4)}
+.dyw-card:hover .dyw-cover{outline:1px solid rgba(255,255,255,.28)}
+.dyw-tip{grid-column:1/-1;padding:60px 0;text-align:center;color:var(--t3);font-size:13px}
+.dyw-tip.bad{color:#ff7a8a}
+.dyw-more{grid-column:1/-1;display:flex;justify-content:center;padding:16px 0 4px}
+.dyw-more button{height:36px;padding:0 28px;border-radius:18px;background:var(--bg-3);
+  color:var(--t1);font-size:12.5px}
+.dyw-more button:hover{background:#343434}
+.dyw-more button:disabled{opacity:.55;cursor:default}
+
+/* ═══════════ 双击喜欢：视频中央红心爆闪 ═══════════ */
+.like-burst{position:absolute;left:50%;top:50%;z-index:6;pointer-events:none;
+  transform:translate(-50%,-50%)}
+.like-burst .bh{width:140px;height:140px;display:block;stroke:none;filter:drop-shadow(0 6px 28px rgba(254,44,85,.6));
+  transform:scale(0);opacity:0;transform-origin:center}
+.like-burst.bgo .bh{animation:burst .8s cubic-bezier(.17,.89,.32,1.28) forwards}
+@keyframes burst{
+  0%{transform:scale(0) rotate(-12deg);opacity:0}
+  38%{transform:scale(1.15) rotate(4deg);opacity:1}
+  62%{transform:scale(1) rotate(0);opacity:1}
+  100%{transform:scale(1.28);opacity:0}
+}
+
+/* 视频可拖拽切换的抓手光标 */
+#video{cursor:grab}
+#video:active{cursor:grabbing}
+
+/* ═══════════ 搜索：综合 / 视频 / 作者 ═══════════ */
+.s-tabs{display:flex;align-items:center;gap:26px;margin-left:8px}
+.s-tab{position:relative;font-size:15px;color:rgba(255,255,255,.6);padding:2px 0 8px;
+  line-height:1.2;transition:color .14s}
+.s-tab b{font-weight:400;font-size:12px;color:rgba(255,255,255,.38);margin-left:5px}
+.s-tab:hover{color:rgba(255,255,255,.85)}
+.s-tab.on{color:#fff;font-weight:500}
+.s-tab.on::after{content:'';position:absolute;left:50%;transform:translateX(-50%);bottom:0;
+  width:22px;height:2px;border-radius:1px;background:#fff}
+.s-authors{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;
+  margin:2px 0 22px}
+.s-more{grid-column:1/-1;justify-self:start;font-size:13px;color:rgba(255,255,255,.5);
+  padding:6px 2px;transition:color .14s}
+.s-more:hover{color:#fff}
+
+/* ══════════════ 配置面板 ══════════════ */
+.cfg-sec{max-width:860px;margin:0 0 26px;padding:18px 20px 16px;border-radius:12px;
+  background:var(--bg-2);border:1px solid var(--line)}
+.cfg-sec-head{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
+.cfg-sec-head>b{font-size:14.5px;color:var(--text)}
+.cfg-tip{font-size:12px;color:var(--t3);line-height:1.5}
+
+.cfg-row{display:flex;align-items:center;gap:10px;padding:7px 0}
+.cfg-row+.cfg-row{border-top:1px solid var(--line)}
+/* 归档目录那一行：挂牌 + 路径只读（在上面「归档目录」一节里改） */
+.cfg-arch{flex:none;height:20px;padding:0 8px;border-radius:10px;display:inline-flex;
+  align-items:center;font-size:11.5px;line-height:1;color:#ffb02e;
+  background:rgba(255,176,46,.14);border:1px solid rgba(255,176,46,.35)}
+.cfg-row.arch .cfg-path{color:var(--t3);cursor:default}
+.cfg-dot{flex:none;width:8px;height:8px;border-radius:50%}
+.cfg-dot.ok{background:#3fbf6b}
+.cfg-dot.bad{background:var(--red)}
+.cfg-path{flex:1;min-width:0;height:32px;padding:0 10px;border-radius:7px;
+  background:var(--bg-3);border:1px solid var(--line);color:var(--t1);font-size:13px}
+.cfg-path:focus{outline:none;border-color:var(--t4)}
+.cfg-fa{flex:none;width:168px;height:32px;border-radius:7px;background:var(--bg-3);
+  border:1px solid var(--line);color:var(--t1);font-size:12.5px;padding:0 6px}
+.cfg-fa option{background:var(--bg-2)}
+/* 排除目录：一行一颗按钮，展开就是每行一个目录的文本框 */
+.cfg-row{flex-wrap:wrap}
+.cfg-excl{flex:none;height:32px;padding:0 11px;border-radius:7px;background:var(--bg-3);
+  border:1px solid var(--line);color:var(--t2);font-size:12.5px;white-space:nowrap;
+  display:inline-flex;align-items:center;gap:5px;transition:.14s}
+.cfg-excl:hover{background:var(--bg-4);color:#fff}
+.cfg-excl.on{color:#ffb02e;border-color:rgba(255,176,46,.4);background:rgba(255,176,46,.1)}
+.cfg-excl b{font-weight:500;font-size:11px}
+.cfg-excl.open{background:var(--bg-4);color:#fff}
+.cfg-excl-box{flex:1 0 100%;display:flex;gap:10px;align-items:flex-start;padding:8px 2px 2px 18px}
+.cfg-excl-txt{flex:1;min-width:0;min-height:64px;max-height:180px;padding:8px 10px;border-radius:7px;
+  background:var(--bg-3);border:1px solid var(--line);color:var(--t1);font-size:12.5px;
+  line-height:1.6;resize:vertical;font-family:inherit}
+.cfg-excl-txt:focus{outline:none;border-color:var(--t4)}
+.cfg-excl-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.cfg-excl-foot{display:flex;align-items:center;gap:10px;min-width:0}
+.cfg-excl-test{flex:none;height:26px;padding:0 11px;border-radius:13px;background:var(--bg-3);
+  border:1px solid var(--line);color:var(--t2);font-size:12px;transition:.14s}
+.cfg-excl-test:hover{background:var(--bg-4);color:#fff}
+.cfg-excl-test:disabled{opacity:.6;cursor:default}
+.cfg-excl-res{font-size:11.5px;color:var(--t3);line-height:1.5;min-width:0;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.cfg-excl-res.ok{color:#3ecf8e}
+.cfg-excl-res.warn{color:#ffb02e}
+.cfg-excl-tip{flex:none;width:260px;font-size:11.5px;color:var(--t4);line-height:1.6}
+.cfg-del{flex:none;width:28px;height:28px;border-radius:7px;color:var(--t3);
+  display:grid;place-items:center;font-size:16px;line-height:1}
+.cfg-del:hover{color:var(--red);background:var(--hover)}
+.cfg-empty{padding:14px 2px;font-size:13px;color:var(--t3)}
+
+.cfg-actions{display:flex;gap:10px;margin-top:12px}
+.cfg-btn{height:32px;padding:0 14px;border-radius:8px;font-size:13px;
+  background:var(--bg-3);border:1px solid var(--line);color:var(--t1);
+  display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.cfg-btn:hover{background:var(--bg-4)}
+.cfg-btn:disabled{opacity:.45;pointer-events:none}
+.cfg-btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.cfg-btn.primary:hover{background:#ff3b62}
+.cfg-btn.warn{border-color:rgba(254,44,85,.45);color:var(--red)}
+.cfg-btn.warn:hover{background:rgba(254,44,85,.12)}
+
+.cfg-note{margin-top:10px;font-size:12px;color:var(--t4);line-height:1.6}
+.cfg-note.inline{margin-top:0}
+/* 下载设置：根目录占满一行、清晰度固定宽 */
+.cfg-dl{display:flex;gap:16px}
+.cfg-dl .fld-grow{flex:1}
+.cfg-dl .fld:last-child select{width:140px;height:38px;padding:0 10px;border-radius:8px;
+  background:var(--bg-3);color:var(--text);border:1px solid var(--line)}
+.cfg-dl input{width:100%;height:38px;padding:0 12px;border-radius:8px;background:var(--bg-3);
+  color:var(--text);border:1px solid var(--line)}
+.cfg-dl input:focus{outline:none;border-color:var(--t4)}
+.cfg-check{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;
+  color:var(--t2);cursor:pointer}
+.cfg-check input{accent-color:var(--red)}
+.cfg-progress{display:flex;align-items:center;gap:12px;margin-top:12px}
+.cfg-track{flex:1;height:4px;border-radius:2px;background:var(--bg-4);overflow:hidden}
+.cfg-track i{display:block;height:100%;width:0;background:var(--red);transition:width .3s}
+.cfg-progress>span{flex:none;font-size:12.5px;color:var(--t2);font-variant-numeric:tabular-nums}
+
+/* ══════════════ 待细查（游客接口没查到 → 等登录接口复核） ══════════════ */
+.author-card .tick.wait{color:#6ea8ff}
+.ah-badge.wait{background:rgba(110,168,255,.14);color:#6ea8ff}
+.rv-bar{display:flex;align-items:center;gap:10px;margin:0 0 12px;flex-wrap:wrap}
+.rv-bar .go{height:32px;padding:0 16px;border-radius:16px;background:var(--red);color:#fff;font-size:12.5px}
+.rv-bar .go:hover{filter:brightness(1.1)}
+.rv-gap{font-size:11.5px;color:var(--t3)}
+.rv-list{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow-y:auto}
+.rv-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;
+  background:var(--bg-3);border:1px solid var(--line)}
+.rv-item .n{font-size:13px;color:var(--t1);flex:1;min-width:0;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.rv-item .r{font-size:11px;color:var(--t3);flex:none;max-width:44%;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.rv-item .k{font-size:11px;color:#6ea8ff;flex:none;font-variant-numeric:tabular-nums}
+.rv-item .one{flex:none;font-size:11.5px;padding:4px 10px;border-radius:12px;
+  background:var(--bg-4);color:var(--t1)}
+.rv-item .one:hover{background:var(--red);color:#fff}
+.rv-empty{padding:26px 0;text-align:center;color:var(--t3);font-size:12.5px}
+
+/* ══════════════ 同人异号（多账号关联） ══════════════ */
+.ah-ids{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.ah-id-cap{font-size:11.5px;color:var(--t3);flex:none}
+.ah-id{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;
+  border-radius:13px;background:var(--bg-3);border:1px solid var(--line);
+  color:var(--t1);font-size:12px;cursor:pointer}
+.ah-id:hover{border-color:#6ea8ff;color:#6ea8ff}
+.ah-id i{font-style:normal;font-size:11px;color:var(--t3);max-width:120px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ah-id b{font-weight:500;font-size:11px;color:var(--t3);font-variant-numeric:tabular-nums}
+.ah-id.nofill{border-style:dashed;opacity:.75}
+.ah-id.add{padding:0 12px;font-size:14px;color:var(--t3);border-style:dashed;line-height:1}
+.ah-id.add:hover{border-color:#6ea8ff;color:#6ea8ff;opacity:1}
+.ah-scope{height:26px;padding:0 6px;border-radius:8px;border:1px solid var(--line);
+  background:var(--bg-3);color:var(--t1);font-size:12px;outline:none;cursor:pointer}
+/* 同人异号同级下拉：跟 scope 同款外观，稍宽容纳「号 · 昵称（N）」 */
+.ah-idsel{height:26px;max-width:300px;padding:0 6px;border-radius:8px;
+  border:1px solid var(--line);background:var(--bg-3);color:var(--t1);
+  font-size:12px;outline:none;cursor:pointer}
+.ah-idsel:hover,.ah-idsel:focus{border-color:#6ea8ff}
+.ah-idsel option{background:var(--bg-3);color:var(--t1)}
+/* 同人异号：主页下拉旁「断开关联」按钮（点一下把当前号分离出去，无弹窗） */
+.ah-unlink{height:26px;padding:0 8px;border-radius:8px;border:1px solid var(--line);
+  background:transparent;color:var(--t3);font-size:11.5px;cursor:pointer;line-height:24px}
+.ah-unlink:hover{border-color:var(--red);color:var(--red)}
+.ah-unlink:disabled{opacity:.5;cursor:default}
+
+/* ══════════════ 作者页「纯图」：图片墙 + 页内大图 ══════════════
+   纯图直接铺在 #grid 里（不再套一层 .pure-grid）：套一层的话只能占 .grid 的
+   一列，宽屏上也是细细一条，横向空间全浪费。 */
+/* 图墙要铺到浏览器两侧：靠负 margin 抵掉 .page 的 28px 内边距。
+   ⚠️ 不能去改 .page 的 padding —— .ah-head 用 `margin:-8px -28px 0` 跟它对齐，
+   一旦 padding 变 0，头部会整体左移 28px 并顶出屏幕，昵称/签名被压成一行一个字。 */
+.grid.pure{margin:0 -28px;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));
+  gap:8px;padding:16px 20px 28px}
+.pure-item{display:block;position:relative;aspect-ratio:3/4;border-radius:10px;
+  overflow:hidden;background:var(--bg-3);cursor:zoom-in}
+.pure-item img{width:100%;height:100%;object-fit:cover;display:block;
+  transition:transform .18s}
+.pure-item:hover img{transform:scale(1.05)}
+.pure-empty{padding:60px 20px;text-align:center;color:var(--t3);font-size:13px;
+  grid-column:1/-1}
+@media (max-width:640px){
+  /* minmax(0,1fr) 不能写成 1fr：1fr 的最小值是 auto，会被图片固有宽度撑爆
+     → 三列装不下、整页横向溢出（2026-11-19） */
+  .grid.pure{margin:0 -28px;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+    padding:10px 12px 22px}
+}
+
+/* 纯图页内大图：不跳新标签、不离开作者页，暗底浮层 + 左右切图 */
+body.pv-open{overflow:hidden}
+.pv{position:fixed;inset:0;z-index:95;background:#0a0a0c;
+  display:flex;align-items:center;justify-content:center;
+  animation:pvIn .16s ease;touch-action:none}
+.pv[hidden]{display:none}
+@keyframes pvIn{from{opacity:0}to{opacity:1}}
+.pv-img{max-width:min(94vw,1200px);max-height:84vh;object-fit:contain;
+  border-radius:6px;box-shadow:0 18px 60px rgba(0,0,0,.62);user-select:none;
+  -webkit-user-drag:none}
+.pv-bar{position:absolute;left:0;right:0;top:0;height:56px;display:flex;
+  align-items:center;gap:12px;padding:0 14px 0 18px;z-index:2;
+  background:linear-gradient(180deg,rgba(0,0,0,.62),rgba(0,0,0,0))}
+.pv-name{flex:1;min-width:0;color:rgba(255,255,255,.8);font-size:12.5px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pv-idx{color:rgba(255,255,255,.62);font-size:12.5px;font-variant-numeric:tabular-nums}
+.pv-x{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;
+  background:rgba(255,255,255,.12);color:#fff;transition:background .13s}
+.pv-x:hover{background:rgba(255,255,255,.24)}
+.pv-nav{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;
+  border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:26px;
+  line-height:1;display:grid;place-items:center;z-index:2;transition:background .13s}
+.pv-nav:hover{background:rgba(255,255,255,.26)}
+.pv-nav[hidden]{display:none}
+.pv-nav.l{left:18px}
+.pv-nav.r{right:18px}
+@media (max-width:640px){
+  .pv-nav{display:none}
+  .pv-img{max-width:100vw;max-height:78vh;border-radius:0;box-shadow:none}
+}
+
+/* ══════════════ 文案 / 账号可选中复制 ══════════════ */
+.card .t, .card .at-author, .dyw-desc, .ah-name, .ah-desc, .ah-meta .kv,
+.p-title, .p-info .t {
+  user-select: text; -webkit-user-select: text; cursor: text;
+}
+.card .t::selection, .dyw-desc::selection, .ah-name::selection, .ah-desc::selection,
+.p-title::selection { background:rgba(254,44,85,.32) }
+
+/* ══════════════ 人工补全弹窗：误判清除 ══════════════ */
+.e-clear{height:34px;padding:0 14px;border-radius:8px;border:1px solid rgba(255,92,122,.45);
+  background:none;color:#ff5c7a;font-size:12.5px;cursor:pointer;flex:none}
+.e-clear:hover{background:rgba(255,92,122,.12)}
+
+/* ══════════════ 图文素材挑选（归档前） ══════════════ */
+.pk-box{width:min(760px,94vw)}
+.pk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(126px,1fr));gap:10px;
+  max-height:52vh;overflow-y:auto;padding:2px;
+  /* 拖拽排序时不要出现浏览器蓝底文字选区（格子/角标/间隔都不可选） */
+  user-select:none;-webkit-user-select:none;
+  /* 弹窗被窗口高度压矮时，grid 默认会把行轨道一起压扁，而格子的高度是
+     aspect-ratio 算出来的、压不动 —— 第 2 行会顶上来跟第 1 行叠在一起。
+     行高按内容走、行不拉伸，溢出交给 overflow-y 滚动。 */
+  grid-auto-rows:max-content;align-content:start}
+.pk-item{position:relative;display:block;border-radius:10px;overflow:hidden;background:#262626;
+  border:2px solid transparent;cursor:pointer;aspect-ratio:3/4;
+  user-select:none;-webkit-user-select:none}
+/* contain 不裁：竖图正好铺满，横图上下留点黑边但整张构图看得全 */
+.pk-item img{width:100%;height:100%;object-fit:contain;display:block;transition:opacity .12s}
+.pk-item input{position:absolute;top:6px;left:6px;width:16px;height:16px;accent-color:#fe2c55;
+  z-index:2;cursor:pointer}
+/* 放大入口：右上角常驻半透明，鼠标移上去变实（触屏也看得见） */
+.pk-item .pk-z{position:absolute;right:5px;top:5px;width:20px;height:20px;border-radius:5px;
+  background:rgba(0,0,0,.62);color:#fff;font-size:12px;font-weight:600;line-height:20px;
+  text-align:center;cursor:zoom-in;z-index:3;opacity:.55;transition:opacity .12s}
+.pk-item:hover .pk-z{opacity:1}
+.pk-item .pk-z:hover{background:rgba(254,44,85,.9)}
+/* 调整素材顺序弹层：左上角 ✕ 标记「将删除」（再点取消）；标记后红框变暗 + 中间「将删除」 */
+.pk-item .pk-del{position:absolute;left:5px;top:5px;width:20px;height:20px;border-radius:5px;
+  background:rgba(0,0,0,.62);color:#fff;font-size:11px;font-weight:600;line-height:20px;
+  text-align:center;cursor:pointer;z-index:3;opacity:.6;transition:opacity .12s;user-select:none}
+.pk-item:hover .pk-del{opacity:1}
+.pk-item .pk-del:hover{background:rgba(254,44,85,.95)}
+.pk-item.to-del{border-color:#ff5c7a;opacity:.55}
+.pk-item.to-del img,.pk-item.to-del > video{filter:grayscale(.85);opacity:.5}
+.pk-item.to-del .pk-del{background:#fe2c55;opacity:1}
+.pk-item.to-del::after{content:'将删除';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  padding:2px 8px;border-radius:6px;background:rgba(254,44,85,.92);color:#fff;font-size:12px;
+  font-weight:600;letter-spacing:1px;pointer-events:none;z-index:2}
+.pk-item i{position:absolute;right:6px;bottom:5px;font-style:normal;font-size:11px;color:#fff;
+  background:rgba(0,0,0,.55);border-radius:6px;padding:1px 5px}
+.pk-item .pk-v{position:absolute;left:6px;bottom:5px;font-size:10px;font-weight:400;color:#fff;
+  background:rgba(254,44,85,.85);border-radius:6px;padding:1px 5px}
+.pk-item.is-vid{border-color:rgba(254,44,85,.3)}
+.pk-item:has(input:checked){border-color:#fe2c55}
+.pk-item:has(input:not(:checked)) img{opacity:.35;filter:grayscale(.6)}
+/* 拖动格子重新排序：拖着时半透明 + 虚线框，落点由 JS 在 DOM 里挪位 */
+.pk-item.dragging{opacity:.68;outline:2px dashed #fe2c55;outline-offset:-2px}
+.pk-item.dragging img{transition:none}
+/* 挑素材里的视频格：悬停时叠一层静音循环预览（盖住封面图，移开就收回） */
+.pk-item .pk-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
+  display:none;background:#000;pointer-events:none;border-radius:inherit}
+.pk-item .pk-vid.on{display:block}
+/* 已归档图文「调整素材顺序」弹层：没有勾选框，格子是 div，视频段直接拿 <video> 当封面 */
+.mo-item{cursor:grab}
+.mo-item.dragging{cursor:grabbing}
+.mo-item > video{width:100%;height:100%;object-fit:contain;display:block;background:#000;pointer-events:none}
+.mo-item > img{pointer-events:none}
+.pk-foot{display:flex;align-items:center;gap:10px;margin-top:14px;padding-top:12px;
+  border-top:1px solid #2a2a2a}
+.pk-sum{margin-left:auto;font-size:12px;color:#8a8a8a}
+.pk-foot .go{margin-left:0}
+
+/* ══════════════ 单张素材放大（压在选择弹窗之上） ══════════════ */
+body.zv-open{overflow:hidden}
+.zv{position:fixed;inset:0;z-index:140;background:rgba(8,8,10,.96);
+  display:flex;flex-direction:column;color:#fff}
+.zv[hidden]{display:none}
+.zv-bar{height:54px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px}
+.zv-idx{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.zv-kind{font-size:11.5px;color:#ffb26b}
+.zv-grow{flex:1 1 auto}
+.zv-pick{height:28px;padding:0 12px;border:0;border-radius:7px;background:#2f2f36;
+  color:#e6e6e6;font-size:12px;cursor:pointer;font-family:inherit}
+.zv-pick.on{background:rgba(46,110,72,.92);color:#b9f6c8}
+.zv-x{width:32px;height:32px;flex:none;border:0;border-radius:8px;display:grid;
+  place-items:center;background:none;color:#8a8a8a;cursor:pointer}
+.zv-x .i{width:15px;height:15px;stroke-width:2}
+.zv-x:hover{background:#2c2c2c;color:#fff}
+.zv-stage{flex:1 1 auto;position:relative;overflow:hidden;display:flex;
+  align-items:center;justify-content:center;touch-action:none}
+.zv-img{max-width:100%;max-height:100%;object-fit:contain;transform-origin:center;
+  user-select:none;-webkit-user-drag:none;cursor:zoom-in;transition:transform .06s linear}
+.zv-img[hidden]{display:none}
+/* 放大层里的视频素材：直接能播（控制条 / 静音循环 / 空格暂停） */
+.zv-vid{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;
+  background:#000;border-radius:6px;outline:none;cursor:default}
+.zv-vid[hidden]{display:none}
+.zv-nav{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:68px;
+  border:0;border-radius:10px;background:rgba(255,255,255,.12);color:#fff;
+  font-size:22px;line-height:1;cursor:pointer}
+.zv-nav:hover{background:rgba(255,255,255,.26)}
+.zv-nav[hidden]{display:none}
+.zv-nav.l{left:12px}
+.zv-nav.r{right:12px}
+.zv-tip{flex:none;padding:8px 14px 12px;font-size:11px;color:#8b8b95;text-align:center}
+@media (max-width:720px){.zv-nav{display:none}}
+
+/* ══════════════ 本地图文作品（左上角角标） ══════════════ */
+.calbum{position:absolute;left:10px;top:10px;z-index:2;display:flex;align-items:center;
+  gap:4px;height:22px;padding:0 7px;border-radius:7px;
+  background:rgba(0,0,0,.55);color:#fff;font-size:11px;line-height:1;
+  backdrop-filter:blur(2px);pointer-events:none}
+.calbum .i{width:12px;height:12px;stroke:currentColor;fill:none}
+
+/* ══════════════ 识别画面（以图搜库） ══════════════
+   结果页顶部：左边是刚才截下的那一帧，右边一句说明；卡片右上角是相似度。 */
+.csim{position:absolute;right:10px;top:10px;z-index:2;display:flex;align-items:center;
+  height:22px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:600;
+  line-height:1;color:#fff;background:rgba(0,0,0,.62);backdrop-filter:blur(2px);
+  pointer-events:none}
+/* 「本条」＝正在看的那一条，挪到左上角并用主色标出来 */
+.csim.self{right:auto;left:10px;top:10px;background:var(--red)}
+/* 图 + 文综合查询：关键词进来的（画面不一定像）和 CLIP 语义进来的，用蓝色跟相似度分开 */
+.csim.kw{background:rgba(110,168,255,.9)}
+.csim.sem{background:rgba(110,168,255,.62)}
+.grid.small .csim{right:7px;top:7px;height:19px;padding:0 6px;font-size:10.5px}
+.grid.small .csim.self{left:7px;right:auto}
+/* 图文角标也在左上角：两个都有时把相似度让到下一行（细节度必须压住上面 .grid.small 的 top） */
+.calbum + .csim.self{top:38px}
+.grid.small .calbum + .csim.self{top:35px}
+.imgq{display:flex;align-items:center;gap:12px;width:100%;margin-top:2px}
+/* 查询图缩略图：平时只看图，鼠标移上去盖一层两颗按钮（重新裁剪 / 重新搜索） */
+.imgq-thumb{position:relative;display:block;width:64px;height:86px;flex:none;overflow:hidden;border-radius:8px;
+  background:#000;border:1px solid rgba(255,255,255,.14)}
+.imgq-pic{display:block;width:100%;height:100%;object-fit:cover}
+.imgq-tools{position:absolute;inset:0;display:flex;flex-direction:column;background:rgba(0,0,0,.68);
+  opacity:0;transition:opacity .14s}
+.imgq-thumb:hover .imgq-tools,.imgq-tools:focus-within{opacity:1}
+.imgq-tools button{flex:1;min-width:0;font-size:12px;font-weight:600;line-height:1.2;color:#fff;
+  white-space:nowrap;transition:background .12s}
+.imgq-tools button:hover,.imgq-tools button:focus-visible{background:var(--red);outline:none}
+.imgq-tools button + button{border-top:1px solid rgba(255,255,255,.24)}
+.imgq-tip{display:flex;flex-direction:column;gap:3px;min-width:0}
+.imgq-tip b{font-size:13.5px;font-weight:600;color:var(--t1)}
+.imgq-tip em{font-size:12px;font-style:normal;color:var(--t3);line-height:1.5}
+/* 重新裁剪弹窗：图按原比例摆，红框 = 要拿去搜的那块，框外压暗 */
+.crop-box{width:min(760px,92vw)}
+.crop-body{display:flex;flex-direction:column;gap:12px}
+.crop-tip{margin:0;font-size:12.5px;line-height:1.65;color:var(--t3)}
+.crop-stage{position:relative;align-self:center;max-width:100%;line-height:0;overflow:hidden;border-radius:8px;
+  background:#000;cursor:crosshair;user-select:none;touch-action:none}
+.crop-stage img{display:block;max-width:100%;max-height:min(62vh,640px);pointer-events:none}
+.crop-rect{position:absolute;border:1.5px solid var(--red);cursor:move;
+  box-shadow:0 0 0 9999px rgba(0,0,0,.62)}
+.crop-hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:7px 14px;border-radius:15px;
+  background:rgba(0,0,0,.74);color:#fff;font-size:12.5px;line-height:1.4;white-space:nowrap;pointer-events:none}
+.crop-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.crop-size{flex:1;min-width:160px;font-size:12px;color:var(--t3)}
+.crop-foot .go{height:36px}
+/* 「作者」页签（画面识别）：一行一个号，抖音号单独一行当主角，右边挂命中条数 · 最高相似度 */
+.s-authors.is-img{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+.author-card.imga .info .dy{margin-top:2px;font-size:12px;color:var(--t3);white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.2px}
+.author-card.imga .info .dy b{color:#fff;font-weight:600;font-size:12.5px}
+.author-card.imga .info .dy i{font-style:normal;font-size:11px;color:#ffb020;margin-left:5px;
+  font-family:inherit;letter-spacing:0}
+.author-card.imga .info .m{margin-top:2px}
+.imga-sim{flex:none;display:inline-flex;align-items:center;gap:3px;height:22px;padding:0 9px;
+  border-radius:999px;font-size:11.5px;font-weight:600;line-height:1;color:#ff9db0;
+  background:rgba(254,44,85,.14);border:1px solid rgba(254,44,85,.3)}
+.imga-sim b{font-weight:700;color:#fff}
+.p-chip.busy{opacity:.62;cursor:progress}
+.p-chip.busy b{color:#fff}
+
+/* ══════════════ 窄屏（手机）作者页头部 ══════════════
+   不修的话：.ah-side 里「在抖音打开 / 人工补全 / 补全资料」三个按钮是 flex:none，
+   窄屏下自己就把整行占满，.ah-main 被压成 0 宽 —— 昵称、签名、同人异号全变成
+   一个字一行，头部能撑到 1000px 高，把下面的作品/纯图墙顶出屏幕（2026-11-19）。 */
+@media (max-width:760px){
+  .author-hero{flex-wrap:wrap;gap:12px;padding:14px 0 12px}
+  .ah-ava{width:76px;height:76px}
+  .ah-main{flex:1 1 190px;min-width:0}
+  .ah-side{flex:1 1 100%;flex-direction:row;align-items:center;margin-left:0;
+    padding-top:0;gap:10px;flex-wrap:wrap}
+  .ah-dybtns{gap:8px}
+  .ah-tools{align-items:flex-start}
+  .ah-tool-row{justify-content:flex-start}
+  .ah-name{font-size:17px;line-height:24px;flex-wrap:wrap}
+  .ah-stats{flex-wrap:wrap;row-gap:2px}
+  .ah-div{margin:0 10px}
+  .ah-tabs{gap:20px;overflow-x:auto;scrollbar-width:none}
+  .ah-tabs::-webkit-scrollbar{display:none}
+}
+
+/* ══════════════ 通用确认弹窗 ══════════════
+   替掉 window.confirm：Chrome「阻止此页面创建更多对话框」后 confirm 静默返回 false，
+   点删除会像没反应（2026-11-19 adcbear. 事故）。
+   z-index 必须是所有弹窗里最高的：确认框是「在别的弹窗上再弹一层」，
+   压不过下面那层就会出现「点了没反应、得先关掉上层弹窗才看见」的错觉
+   （2026-11-23 移档：mv 132 > ask 130，用户以为没反应）。 */
+.modal.ask{z-index:150}
+.ask-box{width:min(480px,92vw)}
+.ask-body{font-size:13px;line-height:1.75;color:var(--t2);white-space:pre-wrap;
+  word-break:break-word;max-height:56vh;overflow-y:auto}
+.ask-body b{color:#fff;font-weight:600}
+.ask-foot{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;
+  padding-top:14px;border-top:1px solid #2a2a2a}
+.ask-btn{height:36px;padding:0 18px;border-radius:8px;background:var(--bg-3);
+  color:var(--t1);font-size:13px}
+.ask-btn:hover{background:#363636;color:#fff}
+.ask-btn.primary{background:var(--red);color:#fff}
+.ask-btn.primary:hover{background:#e6244b}
+.ask-btn.danger{background:var(--red);color:#fff}
+.ask-btn.danger:hover{background:#e6244b}
+
+/* ══════════════ 批量移档（作者主页多选 → 移到归档根\目的用户\） ══════════════ */
+.modal.mv{z-index:132}
+.mv-hint{font-size:13px;line-height:1.7;color:var(--t2)}
+.mv-from{margin-top:6px;font-size:12px;color:var(--t3)}
+.mv-input{margin-top:12px;width:100%;height:38px;padding:0 12px;border-radius:8px;
+  background:var(--bg-3);border:1px solid #343434;color:#fff;font-size:13.5px;outline:0}
+.mv-input:focus{border-color:#5c5c5c}
+.mv-sug{margin-top:8px;max-height:210px;overflow-y:auto}
+.mv-sg{display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border-radius:7px;
+  background:transparent;color:var(--t2);font-size:12.5px;text-align:left}
+.mv-sg:hover{background:var(--bg-3)}
+.mv-sg b{color:#fff;font-weight:600;max-width:170px;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap}
+.mv-sg i{font-style:normal;color:var(--t3)}
+.mv-sg span{margin-left:auto;color:var(--t3);flex:none}
+
+.pickbar{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:120;
+  display:flex;align-items:center;gap:9px;padding:10px 14px;border-radius:14px;
+  background:rgba(30,30,30,.97);border:1px solid #3a3a3a;
+  box-shadow:0 10px 34px rgba(0,0,0,.55)}
+.pickbar[hidden]{display:none}
+.pk-n{font-size:13px;color:var(--t2);white-space:nowrap}
+.pk-n b{color:#fff}
+.pk-grow{width:18px;flex:none}
+.pk-b{height:32px;padding:0 14px;border-radius:9px;background:var(--bg-3);
+  color:var(--t1);font-size:12.5px;white-space:nowrap}
+.pk-b:hover{background:#3a3a3a;color:#fff}
+.pk-b.primary{background:var(--red);color:#fff}
+.pk-b.primary:hover{background:#e6244b}
+/* 删除：红字浅底（右边「移到…」已经是红底，两个红块并排太吵） */
+.pk-b.danger{background:rgba(254,44,85,.14);color:#ff5a74}
+.pk-b.danger:hover{background:var(--red);color:#fff}
+.pk-b:disabled{opacity:.45;cursor:default}
+
+/* 拖动把手：把选中的作品拖到另一个作者主页的标签页上松开 = 移过去。
+   多选态下卡片也能拖（拖哪条就移哪条，不用先勾）；平时卡片拖拽仍是排序。 */
+.pk-drag{display:flex;align-items:center;gap:7px;height:32px;padding:0 12px;border-radius:9px;
+  background:rgba(120,122,134,.20);border:1px dashed #55555c;color:#c9c9d0;font-size:12.5px;
+  white-space:nowrap;user-select:none;cursor:grab}
+.pk-drag:hover{background:rgba(130,132,146,.30);border-color:#70707a;color:#fff}
+.pk-drag:active{cursor:grabbing}
+.pk-drag.busy{opacity:.42;cursor:default}
+.pk-grip{width:10px;height:14px;flex:none;opacity:.85;
+  background-image:radial-gradient(circle,#b7b7c0 1px,transparent 1.1px);background-size:5px 5px}
+
+/* ── 拖拽移档：源页顶部引导 ──
+   拖到标签页这一段是浏览器接管的，页面收不到任何事件，只能提前把话说明白，
+   否则中途那 1 秒的「什么都没发生」会让人以为功能坏了。 */
+#mvDragTip{position:fixed;left:50%;top:66px;transform:translateX(-50%);z-index:146;
+  max-width:min(600px,92vw);padding:10px 16px 11px;border-radius:12px;
+  background:rgba(186,127,16,.97);color:#191204;font-size:13px;line-height:1.6;
+  box-shadow:0 12px 32px rgba(0,0,0,.5);pointer-events:none;display:none}
+#mvDragTip.on{display:block}
+#mvDragTip b{font-weight:600}
+#mvDragTip em{display:block;font-style:normal;font-size:12px;opacity:.7;margin-top:2px}
+
+/* ── 拖拽移档：目标页整页放置区 ── */
+#mvDropZone{position:fixed;inset:0;z-index:144;display:none;align-items:center;
+  justify-content:center;background:rgba(12,12,13,.78)}
+#mvDropZone.on{display:flex}
+#mvDropZone .mvd-in{min-width:min(420px,88vw);max-width:min(560px,92vw);padding:30px 34px;
+  border-radius:18px;text-align:center;border:2px dashed rgba(255,255,255,.45);
+  background:rgba(32,32,34,.96);box-shadow:0 18px 48px rgba(0,0,0,.6)}
+#mvDropZone.bad .mvd-in{border-color:rgba(255,90,116,.65)}
+#mvDropZone .mvd-t{font-size:17px;color:#fff;font-weight:600}
+#mvDropZone .mvd-s{margin-top:9px;font-size:13px;color:#b9b9c1;line-height:1.65}
+#mvDropZone .mvd-s b{color:#fff;font-weight:600}
+
+/* 卡片勾选态：只改视觉，不动布局 */
+.card.picking:hover .cover img{transform:none}
+.pickck{position:absolute;left:9px;top:9px;width:22px;height:22px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.9);background:rgba(0,0,0,.4);z-index:3;
+  box-shadow:0 1px 6px rgba(0,0,0,.5)}
+.card.picked .pickck{background:var(--red);border-color:var(--red)}
+.card.picked .pickck::after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;
+  border:solid #fff;border-width:0 2px 2px 0;transform:rotate(42deg)}
+.card.picked .cover{outline:2px solid var(--red);outline-offset:-2px}
+/* 纯图页签的批量移档多选：同样的勾选圈 / 选中红框 */
+.pure-item.picking{cursor:pointer;-webkit-user-drag:none;user-select:none}
+/* 多选态：图片自己不吃指针（命中的是外层 .pure-item），原生拖图/选图都不会发生 → 框选不被抢 */
+.pure-item.picking img{pointer-events:none;-webkit-user-drag:none;user-select:none}
+.pure-item.picking:hover img{transform:none}
+.pure-item.picked{outline:2px solid var(--red);outline-offset:-2px}
+.pure-item.picked .pickck{background:var(--red);border-color:var(--red)}
+.pure-item.picked .pickck::after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;
+  border:solid #fff;border-width:0 2px 2px 0;transform:rotate(42deg)}
+/* 纯图多选浮条只留「全选 / 清空 / 移到… / 取消」：其余按钮是给入库作品用的 */
+.pickbar.pure-pick #pkDrag,.pickbar.pure-pick #pkTop,.pickbar.pure-pick #pkBot,
+.pickbar.pure-pick #pkDel,.pickbar.pure-pick #pkSend,.pickbar.pure-pick #pkLink{display:none}
+/* 多选态直接拖某一条去别的标签页：拖动中的那张压暗、虚线框标出来 */
+.card.mvdrag{opacity:.5}
+.card.mvdrag .cover{outline:2px dashed var(--red);outline-offset:-2px}
+/* 批量移档多选：框选矩形（fixed 贴在页面上，不挡鼠标；层级在浮条 120 之下） */
+.pick-box{position:fixed;z-index:60;pointer-events:none;box-sizing:border-box;
+  border:1.5px dashed var(--red);background:rgba(254,44,85,.12);border-radius:3px}
+.pick-box[hidden]{display:none}
+
+/* ── 「投给…」面板：贴在浮条正上方，列出另外开着的作者主页 ──
+   一次性 ping 的结果，不会自动刷新（要重找就再点一次「投给…」）。 */
+#mvSendPanel{position:fixed;left:50%;transform:translateX(-50%);bottom:78px;z-index:132;
+  width:min(430px,calc(100vw - 32px));padding:12px;border-radius:14px;
+  background:rgba(28,28,30,.98);border:1px solid #3a3a3a;box-shadow:0 16px 40px rgba(0,0,0,.6);
+  color:var(--t1)}
+#mvSendPanel[hidden]{display:none}
+.ms-h{display:flex;align-items:center;gap:8px;padding:0 2px 9px;font-size:13px;
+  font-weight:600;color:#fff}
+.ms-h em{font-style:normal;font-weight:400;font-size:12px;color:var(--t2)}
+.ms-x{margin-left:auto;width:22px;height:22px;border-radius:6px;background:var(--bg-3);
+  color:var(--t2);font-size:14px;line-height:1}
+.ms-x:hover{background:#3a3a3a;color:#fff}
+.ms-l{display:flex;flex-direction:column;gap:6px;max-height:44vh;overflow:auto}
+.ms-i{display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:10px;
+  background:var(--bg-3);color:var(--t1);text-align:left;font-size:12.5px}
+.ms-i:hover{background:#3a3a3a}
+.ms-i b{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-weight:600;color:#fff}
+.ms-i i{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-style:normal;color:var(--t2)}
+.ms-i span{margin-left:auto;color:#8fd4c4;white-space:nowrap}
+.ms-i.self{opacity:.5;cursor:default}
+.ms-i.self:hover{background:var(--bg-3)}
+.ms-i.self span{color:var(--t2)}
+.ms-e{padding:12px 10px;font-size:12.5px;color:var(--t2);line-height:1.7}
+.ms-e b{color:#fff;font-weight:600}
+.ms-f{padding:9px 2px 0;font-size:11.5px;color:#7d7d85}
+/* 「更多作者」展开区：搜索框 + 默认几条最近加入的作者 */
+.ms-morebar{display:flex;align-items:center;gap:8px;padding:9px 2px 0}
+.ms-more{flex:none;padding:5px 10px;border-radius:8px;background:var(--bg-3);color:var(--t1);
+  font-size:12px;white-space:nowrap}
+.ms-more:hover,.ms-more.on{background:#3a3a3a;color:#fff}
+.ms-mtip{font-size:11.5px;color:#7d7d85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ms-mbox{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding-top:9px;
+  border-top:1px solid #2a2a2a}
+.ms-q{width:100%;box-sizing:border-box;padding:8px 10px;border-radius:9px;border:1px solid #3a3a3a;
+  background:#202022;color:var(--t1);font-size:12.5px;outline:none}
+.ms-q:focus{border-color:#5a5a5a}
+.ms-q::placeholder{color:#7d7d85}
+.ms-sub{font-size:11.5px;color:var(--t2);padding:0 2px}
+.ms-ml{max-height:32vh}
+
+/* ══════════════ 找同源作者（作者页 → Drecall 文件夹级比对） ══════════════
+   一个号 = 磁盘上一个目录；Drecall 的 /api/folder_match 本来就是「给一个文件夹，
+   找出库里跟它多处相似的其它文件夹」。结果只当候选：同源 ≠ 同人。 */
+.modal.same{z-index:126}
+.same-box{width:min(820px,94vw)}
+.same-hd{padding:11px 18px 12px;border-bottom:1px solid #242424;background:#191919;flex:none}
+.same-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.same-row + .same-row{margin-top:8px}
+.same-lb{font-size:12px;color:#8a8a8a;min-width:56px;flex:none}
+.same-sel{height:30px;padding:0 8px;border-radius:7px;background:#262626;color:#e6e6e6;
+  border:1px solid #333;font-size:12px;max-width:100%}
+.same-sel:disabled{opacity:.55}
+.same-dir{flex:1 1 300px;min-width:0}
+.same-ck{display:flex;align-items:center;gap:5px;font-size:12px;color:#a1a1a1;cursor:pointer;
+  white-space:nowrap}
+.same-ck input{accent-color:#fe2c55;margin:0;width:13px;height:13px}
+.same-sp{flex:1 1 auto}
+.same-go{height:30px;padding:0 12px;border-radius:7px;background:#2f2f2f;color:#e6e6e6;font-size:12px}
+.same-go:hover{background:#3a3a3a;color:#fff}
+.same-go:disabled{opacity:.5;cursor:default}
+.same-note{margin-top:8px;font-size:11px;color:#7a7a7a;line-height:1.6}
+.same-tip{padding:30px 6px;text-align:center;font-size:13px;color:#9a9a9a;line-height:1.9}
+.same-tip.bad{color:#e0736b}
+.same-item{border:1px solid #2a2a2a;border-radius:10px;padding:11px 12px;background:#1d1d1d}
+.same-item + .same-item{margin-top:9px}
+.same-item.is-self{opacity:.55}
+.same-top{display:flex;align-items:flex-start;gap:10px}
+.same-ava{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none;background:#2c2c2c}
+.same-ava.none{display:grid;place-items:center;color:#6f6f6f}
+.same-ava.none .i{width:18px;height:18px}
+.same-who{flex:1 1 auto;min-width:0}
+.same-nm{font-size:13.5px;font-weight:600;color:#fff;display:flex;align-items:center;
+  gap:6px;flex-wrap:wrap}
+.same-sub{font-size:12px;color:#9a9a9a;margin-top:2px}
+.same-path{font-size:11px;color:#6a6a6a;margin-top:2px;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap}
+.same-pct{flex:none;text-align:right;line-height:1.25}
+.same-pct b{font-size:16px;color:#ffd166;font-weight:700}
+.same-pct span{display:block;font-size:11px;color:#8a8a8a}
+.same-bdg{font-size:10.5px;font-weight:500;padding:1px 6px;border-radius:4px;
+  background:#2c2c2c;color:#a1a1a1;line-height:16px}
+.same-bdg.ok{background:rgba(46,110,72,.5);color:#b9f6c8}
+.same-bdg.self{background:rgba(254,44,85,.18);color:#ff8fa6}
+.same-bdg.bad{background:rgba(160,60,60,.28);color:#f0a8a0}
+.same-bdg.unk{background:rgba(120,120,60,.25);color:#e8d98a}
+.same-ev{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+.same-th{width:72px;height:46px;border-radius:5px;overflow:hidden;background:#262626;display:block}
+.same-th img{width:100%;height:100%;object-fit:cover}
+.same-act{display:flex;gap:8px;margin-top:9px;justify-content:flex-end}
+.same-btn{height:28px;padding:0 12px;border-radius:6px;background:#2f2f2f;color:#e6e6e6;font-size:12px}
+.same-btn:hover{background:#3a3a3a;color:#fff}
+.same-btn.primary{background:rgba(254,44,85,.92);color:#fff}
+.same-btn.primary:hover{background:#fe2c55}
+
+/* ════════════════════════════════════════════════════════════
+   播放页作者侧边栏（点头像弹出，模仿抖音 /user 侧滑名片）
+   分栏式（用户 2026-11-21 定稿）：侧栏在右滑入、播放区 **自动缩窄** 让位，
+   播放控件照常显示可用（没有遮罩）；再点头像收起、播放区回满宽。
+   侧栏内部：**顶部 #adTop 固定不动**（昵称/抖音号/统计/按钮），只有作品区滚动。
+   z-index 100：盖住播放页(.play 90) 和右侧竖排，但让给补全/同源等 modal(120+)。
+   ════════════════════════════════════════════════════════════ */
+:root{--adw:min(420px,86vw)}
+/* 播放区缩窄：right 留出一个侧栏宽。video/控件都是相对 .play 定位，自动跟着收缩，
+   加 transition 让宽度变化平滑（不闪）。仅播放页在位时生效。 */
+body.ad-open .play{right:var(--adw);transition:right .22s cubic-bezier(.22,.61,.36,1)}
+.play{transition:right .22s cubic-bezier(.22,.61,.36,1)}
+
+.adrawer{position:fixed;inset:0 0 0 auto;width:var(--adw);z-index:100;pointer-events:none}
+.adrawer[hidden]{display:none}
+.adrawer-panel{position:absolute;inset:0;width:100%;
+  background:#1c1c1e;box-shadow:-8px 0 32px rgba(0,0,0,.5);display:flex;flex-direction:column;
+  pointer-events:auto;animation:adSlide .22s cubic-bezier(.22,.61,.36,1)}
+@keyframes adSlide{from{transform:translateX(100%)}to{transform:translateX(0)}}
+/* 顶部固定；作品区独立滚动 */
+.adrawer-top{flex:none;position:relative;z-index:1}
+.adrawer-works{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.adrawer-works::-webkit-scrollbar{width:6px}
+.adrawer-works::-webkit-scrollbar-thumb{background:#3a3a3a;border-radius:3px}
+.adrawer-sk,.adrawer-err{padding:44px 22px;color:#8a8a8a;font-size:13px;text-align:center;line-height:1.7}
+
+/* 顶部作者卡（定稿极简版）：作品列表上方**只留昵称 + 抖音号**（都可点进主页），
+   统计压成一行小字靠左，右边两个按钮「关注 / 抖音打开」。头像、简介、徽章全去掉。 */
+.ad-top{padding:16px 16px 12px;background:linear-gradient(180deg,#262629,#1c1c1e)}
+.ad-hd{display:flex;align-items:center;gap:10px}
+.ad-left{min-width:0;flex:1}
+.ad-right{display:flex;flex-direction:column;gap:6px;flex:none;width:104px;height:70px;justify-content:center}
+.ad-nick{font-size:16px;font-weight:700;color:#f2f2f2;display:flex;align-items:center;gap:6px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.ad-nick:hover{color:#fff}
+.ad-verify{font-size:10px;font-weight:500;color:#ffb3c1;background:rgba(254,44,85,.16);
+  padding:1px 5px;border-radius:4px;flex:none}
+.ad-dy{font-size:11.5px;color:#9a9a9a;margin-top:4px;cursor:pointer;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ad-dy:hover{color:#cfcfcf}
+.ad-dy b{color:#cfcfcf;font-weight:600}
+
+/* 关注/粉丝/获赞：一行小字靠左，外观保持原样；只绑了点击（点这行 = 抖音打开），
+   没有任何链接/悬停视觉，也不放「抖音打开」文字——空间留给关注按钮。 */
+.ad-stats{display:flex;align-items:center;gap:9px;margin-top:11px;font-size:11px;color:#8a8a8a}
+.ad-stat b{font-size:12px;font-weight:700;color:#d8d8d8;font-variant-numeric:tabular-nums;margin-right:2px}
+.ad-div{width:1px;height:11px;background:#3a3a3a}
+
+/* 右边只剩一个「关注」按钮（抖音打开收进统计行的点击里），占满整块空间、加大加醒目 */
+.ad-btn{height:38px;border-radius:6px;font-size:14px;font-weight:600;display:flex;align-items:center;
+  justify-content:center;gap:6px;flex:none;transition:.14s;padding:0 8px;white-space:nowrap}
+.ad-btn.follow{background:rgba(254,44,85,.92);color:#fff;width:100%}
+.ad-btn.follow:hover{background:#fe2c55}
+.ad-btn.follow.on{background:#333;color:#cfcfcf}
+.ad-btn.follow.on:hover{background:#3d3d3d}
+.ad-btn.ghost{background:#2f2f2f;color:#e6e6e6}
+.ad-btn.ghost:hover{background:#3a3a3a;color:#fff}
+.ad-btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* 作品列表：三列密网格，格子略矮 → 首屏露出更多；占满下半部并可滚动加载 */
+.ad-sec-t{display:flex;align-items:center;gap:8px;padding:13px 16px 9px;color:#e6e6e6;
+  font-size:13px;font-weight:600;border-top:1px solid #2a2a2a;
+  position:sticky;top:0;z-index:2;background:#1c1c1e}
+.ad-sec-t small{color:#8a8a8a;font-size:11px;font-weight:400}
+/* 侧栏作品区排序下拉：主页同一套 .sort-dd，靠右、缩小一号；菜单往左对齐避免溢出侧栏 */
+.ad-sec-t .sort-dd{margin-left:auto}
+.ad-sec-t .sort-dd-trig{height:27px;padding:0 8px;font-size:11.5px;gap:5px}
+.ad-sec-t .sort-dd-menu{right:0;min-width:116px}
+.ad-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:0 3px}
+.ad-cell{position:relative;aspect-ratio:1/1.18;overflow:hidden;background:#262626;cursor:pointer}
+.ad-cell img{width:100%;height:100%;object-fit:cover;transition:transform .18s}
+.ad-cell:hover img{transform:scale(1.05)}
+.ad-cell.cur{outline:2px solid var(--red);outline-offset:-2px}
+.ad-cell.cur .ad-play{color:#fff}
+.ad-cell .ad-play{position:absolute;left:6px;bottom:5px;font-size:10.5px;color:#fff;
+  text-shadow:0 1px 3px #000;display:flex;align-items:center;gap:3px}
+.ad-cell .ad-play .i{width:12px;height:12px}
+/* 正在播放：整格暗色遮罩 + 居中「播放中」。默认隐藏，.cur 时显示（adSyncCurrent
+   只切 class，不重画列表，所以高亮/遮罩跟着播放位置实时走）。 */
+.ad-cell .ad-now{position:absolute;inset:0;z-index:2;display:none;align-items:center;
+  justify-content:center;gap:4px;background:rgba(0,0,0,.52);color:#fff;font-size:12.5px;
+  font-weight:600;letter-spacing:.5px;text-shadow:0 1px 3px #000}
+.ad-cell.cur .ad-now{display:flex}
+.ad-cell .ad-now .i{width:14px;height:14px}
+.ad-more,.ad-end{padding:16px 12px 22px;text-align:center;font-size:11.5px;color:#7a7a7a}
+.ad-more::before{content:'';display:inline-block;width:10px;height:10px;margin-right:6px;
+  border:2px solid #555;border-top-color:#aaa;border-radius:50%;vertical-align:-1px;
+  animation:adSpin .8s linear infinite}
+@keyframes adSpin{to{transform:rotate(360deg)}}
+.ad-empty{padding:24px 18px;color:#7a7a7a;font-size:12.5px;text-align:center;line-height:1.7}
+
+/* ════════════════════════════════════════════════════════════════════════
+   自定义排序：卡片角标 / 拖拽投放条 / 右键菜单 / 首尾跳转 / 撤销条
+   ──────────────────────────────────────────────────────────────────────
+   ord 是存在行上的一个整数：置顶 = 比当前最小再小 1、置尾 = 比最大再大 1，
+   所以这些操作**单行就能做完**，不依赖「已加载的那 60 条」，也不用整屏重编号。
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* 卡片右上角的置顶·置尾：只在「自定义排序」时挂出来（按时间/点赞时拖拽都没开，
+   摆出这两个键只会让人以为能改）。平时压到 62% 不抢戏，指上去才亮。 */
+#grid.pin-on .card .pin{display:flex}
+.pin{position:absolute;right:8px;top:8px;z-index:4;display:none;flex-direction:column;gap:5px;
+  opacity:.62;transition:opacity .15s}
+#grid.pin-on .card:hover .pin{opacity:1}
+.pin button{width:27px;height:27px;border-radius:9px;display:grid;place-items:center;
+  background:rgba(16,16,18,.66);color:#fff;border:1px solid rgba(255,255,255,.26);
+  backdrop-filter:blur(5px);cursor:pointer;transition:background .13s,border-color .13s}
+.pin button:hover{background:rgba(254,44,85,.92);border-color:transparent}
+.pin button:active{transform:scale(.92)}
+.pin svg{width:15px;height:15px;pointer-events:none}
+/* 已经在第一条/最后一条时对应那颗先暗下去（后端也会返回 noop，这里只是提前说清） */
+.pin button[data-noop]{opacity:.35}
+
+/* 拖到屏幕上/下沿的导航条：拖到条上就把列表滚到最前/最后，松手不改顺序。
+   🔴 pointer-events 必须是 auto —— 2026-12-07 之前写成 none，条子根本收不到
+   dragover/drop，「放到最前/最后」从来没生效过（用户报「没有用」）。
+   平时 hidden，零占位，不挡任何东西。 */
+.pindrop{position:fixed;left:50%;transform:translateX(-50%);z-index:130;
+  display:flex;align-items:center;gap:10px;height:56px;padding:0 24px;border-radius:15px;
+  background:rgba(26,26,28,.94);border:2px dashed rgba(255,255,255,.32);color:#fff;
+  font-size:14px;font-weight:600;pointer-events:auto;cursor:default;
+  box-shadow:0 12px 34px rgba(0,0,0,.55);
+  transition:background .12s,border-color .12s,transform .12s}
+.pindrop[hidden]{display:none}
+.pindrop.top{top:66px}
+.pindrop.bot{bottom:100px}
+.pindrop b{white-space:nowrap}
+.pindrop .pd-hint{font-style:normal;font-size:11.5px;font-weight:500;
+  color:rgba(255,255,255,.58);white-space:nowrap}
+.pindrop.on{background:rgba(254,44,85,.94);border-style:solid;border-color:transparent;
+  transform:translateX(-50%) scale(1.03)}
+.pindrop.on .pd-hint{color:rgba(255,255,255,.78)}
+/* 正在把没加载的页拉完（下条）：条子呼吸一下，说明还在干活 */
+.pindrop.busy{background:rgba(186,127,16,.95);border-style:solid;border-color:transparent}
+.pindrop.busy .pd-hint{color:rgba(255,255,255,.86)}
+.pindrop svg{width:19px;height:19px;flex:none}
+
+/* 卡片右键菜单 */
+.pinmenu{position:fixed;z-index:141;min-width:184px;padding:6px;border-radius:12px;
+  background:rgba(28,28,30,.98);border:1px solid #3d3d43;box-shadow:0 18px 44px rgba(0,0,0,.62)}
+.pinmenu[hidden]{display:none}
+.pinmenu button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;
+  border-radius:8px;color:var(--t1);font-size:12.5px;text-align:left;cursor:pointer}
+.pinmenu button:hover{background:#3a2b30;color:#fff}
+.pinmenu button:disabled{opacity:.38;cursor:default;background:none}
+.pinmenu svg{width:15px;height:15px;flex:none;opacity:.85}
+.pinmenu i{margin-left:auto;font-style:normal;font-size:11px;color:#7d7d85}
+.pinmenu .pm-sp{height:1px;margin:5px 8px;background:#33333a}
+
+/* 右下角首尾跳转（上下两段，各管一头：单键切换永远得猜方向）
+   🔴 z-index 只能给 2（2026-12-08 用户报「遮挡排序/筛选下拉」）：
+   #jump 现在挂在 #app 内部，而 #app 是 z-index:1 的层叠上下文，页面上的排序下拉
+   (.sort-dd-menu 80 → 但它算在 .topbar 6 里)、作者页筛选弹层 (.af-pop 40，算在
+   .ah-head 3 里)、播放页作者侧栏 (.adrawer 100) 全都在这一层里比较。
+   它只要压住卡片（卡片没有 z-index，同级按 DOM 顺序）就够，给 2 刚好：
+   比卡片高、比上面这些浮层全都低。以前那 118 是放在 body 级时写的，会无脑盖住一切。 */
+.jump{position:fixed;right:26px;bottom:26px;z-index:2;display:flex;flex-direction:column;
+  border-radius:12px;overflow:hidden;background:rgba(28,28,30,.9);border:1px solid #3a3a3f;
+  box-shadow:0 8px 26px rgba(0,0,0,.5);backdrop-filter:blur(6px);transition:bottom .18s}
+.jump[hidden]{display:none}
+.jump button{width:38px;height:38px;display:grid;place-items:center;color:#d7d7dd;
+  cursor:pointer;transition:background .12s,color .12s}
+.jump button + button{border-top:1px solid #33333a}
+.jump button:hover:not(:disabled){background:rgba(254,44,85,.9);color:#fff}
+.jump button:disabled{opacity:.3;cursor:default}
+.jump svg{width:17px;height:17px;pointer-events:none}
+
+/* 撤销条（6 秒）：改完排序立刻给一次后悔的机会 */
+.undos{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);z-index:136;
+  display:flex;align-items:center;gap:14px;padding:10px 12px 10px 16px;border-radius:12px;
+  background:rgba(30,30,32,.98);border:1px solid #41414a;color:#e8e8ec;font-size:13px;
+  box-shadow:0 16px 38px rgba(0,0,0,.6)}
+.undos[hidden]{display:none}
+.undos button{height:26px;padding:0 13px;border-radius:7px;background:var(--red);
+  color:#fff;font-size:12px;font-weight:600;flex:none}
+.undos button:hover{background:#e6244b}
+.undos button[hidden]{display:none}
+/* 「去末尾」是次要动作：灰底，别跟红色的「撤销」抢注意力 */
+.undos #undoJump{background:var(--bg-3);color:#d5d5db}
+.undos #undoJump:hover{background:#3a3a3a;color:#fff}
+
+/* 置顶/置尾完成后闪一下，让人看清是哪一条被挪走了 */
+.card.pin-flash .cover{outline:2px solid var(--red);outline-offset:-2px;
+  animation:pinFlash .9s ease-out}
+@keyframes pinFlash{0%{box-shadow:0 0 0 0 rgba(254,44,85,.85)}
+  100%{box-shadow:0 0 0 16px rgba(254,44,85,0)}}
+
+/* ══════════════════════════════════════════════════════════════════════
+   搜索页：两种找法（关键词 / 语义画面）
+   ──────────────────────────────────────────────────────────────────────
+   关键词 = SQL 比标题/作者/抖音号里的字，几十毫秒；
+   语义   = Drecall 把这句话编码成向量比**画面**，1~4 秒、带长尾。
+   两套结果完全不同，所以做成显式切换，并且选中色也用蓝（跟作者/视频那几个
+   白色页签区分开）—— 别让人以为自己还在关键词结果里。
+   ══════════════════════════════════════════════════════════════════════ */
+.s-modes{display:inline-flex;align-items:center;gap:3px;padding:3px;border-radius:11px;
+  background:var(--bg-3);border:1px solid var(--line)}
+.s-modes .sm-b{height:24px;padding:0 11px;border-radius:8px;font-size:12.5px;line-height:1;
+  color:var(--t3);transition:background .13s,color .13s}
+.s-modes .sm-b:hover{color:var(--t1)}
+/* 关键词选中＝中性白（跟原来那套页签一致）；语义选中＝蓝。两种态一眼能分开，
+   不会以为自己还在关键词结果里。 */
+.s-modes .sm-b.on{background:rgba(255,255,255,.13);color:#fff;font-weight:500}
+.s-modes .sm-b.on[data-smode=sem]{background:rgba(110,168,255,.22);color:#9ecbff}
+/* 语义模式下的说明条：占满一行，讲清楚「这是按画面找，不是按字找」 */
+.sm-note{flex:1 0 100%;display:flex;gap:8px;align-items:flex-start;margin-top:-4px;
+  padding:9px 12px;border-radius:10px;background:rgba(110,168,255,.08);
+  border:1px solid rgba(110,168,255,.22);font-size:12px;line-height:1.55;color:#a9c4e8}
+.sm-note>b{flex:none;font-weight:600;color:#cfe3ff}
+.sm-note em{font-style:normal;font-size:12px;line-height:1.55}
+.sm-note em b{color:#9ecbff;font-weight:600}
+/* 语义搜索是两段式：第一轮先给结果，后台补完索引重搜，真正多出来的那几条闪一下。
+   只闪外圈、不动位置和尺寸 —— 卡片跳位会让人以为列表错乱了。 */
+.card.sem-new .cover{outline:2px solid rgba(110,168,255,.9);outline-offset:-2px;
+  animation:semNew 1.2s ease-out}
+@keyframes semNew{0%{box-shadow:0 0 0 0 rgba(110,168,255,.75)}
+  100%{box-shadow:0 0 0 14px rgba(110,168,255,0)}}
+
+/* ══════════════════════════════════════════════════════════
+   列表卡片悬浮播放（模仿抖音）：封面浮出特殊播放框，自动播 / 暂停 / 进度条 / 取消禁音
+   ══════════════════════════════════════════════════════════ */
+.card.hv-on .cover img{transform:none}
+.card.hv-on .cover .badge,.card.hv-on .cover .progress{opacity:0;pointer-events:none}
+.card.hv-on .cover .cmarks{z-index:3}
+.hvbox{position:absolute;inset:0;z-index:1;background:#000;overflow:hidden;border-radius:inherit;
+  animation:hvIn .18s ease-out}
+@keyframes hvIn{from{opacity:.2;transform:scale(.985)}to{opacity:1;transform:none}}
+.hvbox[hidden]{display:none}
+.hvbox [hidden]{display:none!important}
+.hvbox video{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;background:#000}
+/* 列表悬浮预览里的图文作品：原图 / 视频段轮播 + 背景音乐（跟大屏格子同一套轮播器） */
+.hvalbum{position:absolute;inset:0;background:#000}
+.hvalbum img.haimg{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;
+  user-select:none;-webkit-user-drag:none;background:#000}
+.hvbox audio{display:none}
+.hvbar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:8px;
+  padding:18px 8px 6px 98px;background:linear-gradient(to top,rgba(0,0,0,.8) 0%,rgba(0,0,0,0) 100%);
+  opacity:0;transition:opacity .16s;pointer-events:none}
+.card.hv-on .cover:hover .hvbar,.hvbox:hover .hvbar{opacity:1;pointer-events:auto}
+.hvbtn{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
+  color:#fff;background:rgba(0,0,0,.42);transition:.12s}
+.hvbtn:hover{background:rgba(255,255,255,.24)}
+.hvbtn .i{width:14px;height:14px}
+.hvbtn.off{color:#ff8fa3}
+.hvtime{flex:none;font-size:11px;color:#fff;font-variant-numeric:tabular-nums;
+  text-shadow:0 1px 2px rgba(0,0,0,.7);min-width:64px;text-align:center;white-space:nowrap}
+.hvtrack{flex:1;min-width:30px;height:16px;position:relative;cursor:pointer;display:flex;align-items:center}
+.hvtrack::before{content:"";position:absolute;left:0;right:0;height:3px;border-radius:2px;
+  background:rgba(255,255,255,.32)}
+.hvfill{position:absolute;left:0;top:50%;margin-top:-1.5px;height:3px;border-radius:2px;
+  background:var(--red);width:0;pointer-events:none;max-width:100%}
+.hvtrack:hover::before,.hvtrack:hover .hvfill{height:4px;margin-top:-2px}
+.grid.small .hvbar{padding-left:80px;gap:6px}
+.grid.small .hvtime{display:none}
+.grid.small .hvbtn{width:24px;height:24px}
+
+/* ══════════ 大屏面板 ══════════ */
+/* 大屏页不需要顶部搜索那一行（搜索框 / 双列单列 / 连接抖音） */
+body.wall-mode .topbar{display:none}
+/* 顶栏没了以后侧栏从 y=0 开始会跟固定的抖音 logo 重叠 → 给导航让出 logo 那 56px */
+body.wall-mode .side{padding-top:56px}
+.page.wall-page{padding:0;overflow:hidden;display:flex;flex-direction:column;height:100%;position:relative}
+.page.wall-page[hidden]{display:none}
+.page.wall-page:fullscreen{width:100vw;height:100vh;background:#000}
+.page.wall-page::backdrop{background:#000}
+/* 全屏时只看视频：顶部标签条、排列工具条、卡牌库、格子上的悬浮信息/控制条/缩放手柄全部隐藏（按 Esc 退出全屏） */
+.page.wall-page:fullscreen .wall-top,
+.page.wall-page:fullscreen .wall-sub,
+.page.wall-page:fullscreen .wall-lib,
+.page.wall-page:fullscreen .wmeta,
+.page.wall-page:fullscreen .wctl,
+.page.wall-page:fullscreen .wrs,
+.page.wall-page.wall-fs .wall-top,
+.page.wall-page.wall-fs .wall-sub,
+.page.wall-page.wall-fs .wall-lib,
+.page.wall-page.wall-fs .wmeta,
+.page.wall-page.wall-fs .wctl,
+.page.wall-page.wall-fs .wrs{display:none!important}
+.wall-top{display:flex;align-items:center;gap:4px;padding:10px 16px;flex:none;
+  border-bottom:1px solid #1e1e1e;min-height:52px}
+.wall-tabs{display:flex;align-items:center;gap:6px;overflow-x:auto;flex:0 1 auto;min-width:0;
+  scrollbar-width:none;padding-right:2px}
+.wall-tabs::-webkit-scrollbar{display:none}
+.wall-tab{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 12px;border-radius:15px;
+  background:var(--bg-3);color:var(--t2);font-size:12.5px;white-space:nowrap;flex:none;transition:.13s;
+  cursor:pointer;user-select:none;outline:none}
+.wall-tab:hover{background:#2c2c2c;color:#fff}
+.wall-tab.on{background:rgba(254,44,85,.18);color:#fff;box-shadow:inset 0 0 0 1px rgba(254,44,85,.6)}
+.wall-tab:focus-visible{box-shadow:inset 0 0 0 2px rgba(255,255,255,.5)}
+.wall-tab b{font-weight:500;font-size:11px;color:var(--t3);font-variant-numeric:tabular-nums}
+.wall-tab.on b{color:#fff}
+.wall-tab .wt-name{max-width:130px;overflow:hidden;text-overflow:ellipsis}
+/* 标签上的「改名 / 删除」小图标：悬停（或当前选中）才出现 */
+.wall-tab .wt-act{display:none;flex:none;width:18px;height:18px;border-radius:50%;
+  align-items:center;justify-content:center;color:var(--t2);background:rgba(255,255,255,.08);
+  transition:.12s;margin-left:-1px}
+.wall-tab .wt-act .i{width:11px;height:11px}
+.wall-tab .wt-act:hover{background:rgba(255,255,255,.22);color:#fff}
+.wall-tab .wt-del:hover{background:rgba(254,44,85,.35);color:#ffd5dc}
+.wall-tab:hover .wt-act,.wall-tab.on .wt-act{display:inline-flex}
+.wall-tab-add{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+  background:var(--bg-3);color:var(--t1);transition:.13s}
+.wall-tab-add:hover{background:rgba(254,44,85,.24);color:#fff}
+.wall-tab-add .i{width:15px;height:15px}
+.wall-btn{height:30px;padding:0 12px;border-radius:15px;background:var(--bg-3);color:var(--t1);
+  font-size:12.5px;flex:none;transition:.13s}
+.wall-btn:hover{background:#343434;color:#fff}
+.wall-btn.primary{background:var(--red);color:#fff}
+.wall-btn.danger:hover{background:rgba(254,44,85,.2);color:#ff6b81}
+.wall-btn:disabled{opacity:.38;cursor:default}
+.wall-tools{display:flex;gap:6px;flex:none}
+.wall-sub{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 16px;flex:none}
+.wall-lab{font-size:12px;color:var(--t3)}
+.wall-op{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:13px;
+  font-size:12px}
+.wall-op .i{width:12px;height:12px}
+.wall-op .i{stroke-width:2.4}
+.wall-lays{display:flex;gap:4px;flex-wrap:nowrap;align-items:center;min-width:0}
+.wall-lay{height:26px;padding:0 10px;border-radius:13px;background:transparent;color:var(--t2);
+  font-size:12px;border:1px solid transparent;transition:.12s;flex:none;white-space:nowrap}
+.wall-lay:hover{background:var(--bg-3);color:#fff}
+.wall-lay.on{background:rgba(254,44,85,.16);color:#fff;border-color:rgba(254,44,85,.55)}
+/* 固定档位切到非默认排法时，按钮后跟一个小号标记（如 四宫格 1×4 / 九宫格 5+4） */
+.wall-lay .wlv{margin-left:4px;font-size:10px;opacity:.85;font-variant-numeric:tabular-nums;letter-spacing:0}
+/* 多格档位全部回到同一行；游标往左拖收起（最多收到「单屏」后面）、往右拖展开更多 */
+.wall-lay-extra{display:flex;gap:4px;align-items:center;flex:none}
+.wall-lay.off{display:none}
+.wall-lay-grip{flex:none;width:13px;height:26px;padding:0;border:0;border-radius:7px;cursor:ew-resize;
+  background:var(--bg-3) radial-gradient(circle,rgba(255,255,255,.55) 1.2px,transparent 1.4px) center/4px 5px repeat-y;
+  touch-action:none;transition:.12s}
+.wall-lay-grip:hover,.wall-lay-grip.dragging,.wall-lay-grip:focus-visible{background-color:rgba(254,44,85,.38);outline:none;
+  box-shadow:0 0 0 1px rgba(254,44,85,.65)}
+body.wall-lay-dragging,body.wall-lay-dragging *{cursor:ew-resize!important;user-select:none!important}
+.wall-hov{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--t2);
+  cursor:pointer;margin-left:8px;user-select:none}
+.wall-hov input{accent-color:var(--red);width:14px;height:14px;cursor:pointer}
+/* 六档联动拖拽条：收紧 / 默认 / 磁吸 / 推走 / 挤开 / 交换
+   🔴 类名别叫 .wall-mode：body 在「大屏」页也会挂 body.wall-mode 类，
+      以前这里同名规则套到 body 上（display:inline-flex + margin-left:8px），
+      整页宽度被缩成内容宽、左侧还空 8px，浏览器最大化时大屏明显铺不满 */
+.wall-linkmode{display:inline-flex;align-items:center;gap:6px;margin-left:8px;font-size:12px;color:var(--t2);user-select:none}
+.wall-linkmode .wm-lab{font-size:12px;color:var(--t3)}
+.wm-slider{display:flex;flex-direction:column;align-items:stretch;gap:1px}
+.wm-slider input[type=range]{-webkit-appearance:none;appearance:none;width:168px;height:16px;margin:0;
+  background:transparent;cursor:pointer;--pct:100%}
+.wm-slider input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;
+  background:linear-gradient(90deg,#4c7fe0 0%,#3a3a3a 20%,#d9a441 40%,#ff6b81 60%,#ff9f43 80%,#ffd166 100%)}
+.wm-slider input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-4px;
+  border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.4),0 1px 4px rgba(0,0,0,.5)}
+.wm-slider input[type=range]::-moz-range-track{height:4px;border-radius:2px;
+  background:linear-gradient(90deg,#4c7fe0 0%,#3a3a3a 20%,#d9a441 40%,#ff6b81 60%,#ff9f43 80%,#ffd166 100%)}
+.wm-slider input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:#fff}
+.wm-ticks{display:flex;justify-content:space-between;font-size:10px;line-height:1;color:var(--t3)}
+.wm-ticks span{flex:1;text-align:center;white-space:nowrap;transition:.12s}
+.wm-ticks span:first-child{text-align:left}
+.wm-ticks span:last-child{text-align:right}
+.wm-ticks span.on{color:#fff;font-weight:600}
+#wallMode[data-mode="push"] .wm-ticks span.on{color:#ff6b81}
+#wallMode[data-mode="pull"] .wm-ticks span.on{color:#7fb2ff}
+#wallMode[data-mode="magnet"] .wm-ticks span.on{color:#ffd166}
+#wallMode[data-mode="squeeze"] .wm-ticks span.on{color:#ff9f43}
+#wallMode[data-mode="swap"] .wm-ticks span.on{color:#ffd166}
+.wall-tip{margin-left:auto;font-size:12px;color:var(--t3)}
+/* 舞台：黑底画布；每个播放框由 JS 按视频真实宽高比绝对定位（框=视频比例，不裁剪、框内不补黑边）。
+   框与框之间无缝，框外面露出来的才是黑底 */
+.wall-body{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.wall-stage{flex:1;min-height:0;position:relative;background:#000;overflow:hidden}
+.wall-stage[hidden]{display:none}
+.wcell{position:absolute;left:0;top:0;width:0;height:0;background:#000;overflow:hidden;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.05);touch-action:none;z-index:1}
+.wcell:hover{z-index:2}
+/* 从卡牌库拖进黑背景空位放下的框（固定档位下额外摆上去的） */
+.wcell.wpromoted{z-index:5;box-shadow:inset 0 0 0 1px rgba(255,209,102,.35)}
+/* 拖拽 / 拖角缩放中的播放框：覆盖层抬到最高（压在其它格子和卡牌库上面）——用 !important 压过 inline 的「最后点击最高」z-index */
+.wcell.wdragging{opacity:.94;z-index:9000!important;box-shadow:inset 0 0 0 2px var(--red),0 16px 46px rgba(0,0,0,.7)}
+.wcell.wresizing{z-index:9000!important;box-shadow:inset 0 0 0 2px var(--red),0 12px 36px rgba(0,0,0,.6)}
+/* 边缘粘滞：顶到边框、还没到「继续拖就缩小」的那一下，给个金色提示 */
+.wcell.wedge{box-shadow:inset 0 0 0 2px rgba(255,209,102,.9),0 0 22px rgba(255,209,102,.35)}
+/* 卡牌库拖到黑背景空位时显示的落点框 */
+.wlib-slot{position:absolute;z-index:80;pointer-events:none;border:2px dashed #ffd166;border-radius:5px;
+  background:rgba(255,209,102,.14);box-shadow:inset 0 0 0 1px rgba(0,0,0,.45),0 0 18px rgba(255,209,102,.25)}
+body.wall-dragging,body.wall-dragging *{cursor:grabbing !important;user-select:none}
+.wcell video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;
+  background:#000;cursor:pointer;user-select:none;-webkit-user-drag:none}
+/* 图文作品的轮播画面：图片 / 视频段 / 背景音乐（音乐不显示，只出声） */
+.wcell img.wimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;
+  background:#000;cursor:pointer;user-select:none;-webkit-user-drag:none}
+.wcell video.wseg{pointer-events:none}
+.wcell [hidden]{display:none !important}
+.wcell .wbgm{display:none}
+/* 卡牌库（右上角，仿植物大战僵尸的卡槽）：平时收成一小排卡背，鼠标悬浮展开剩余视频，可拖入面板/拖出隐藏 */
+.wall-lib{position:absolute;right:14px;top:12px;z-index:60;display:flex;flex-direction:column;
+  align-items:flex-end;gap:6px;max-width:min(360px,72%)}
+.wall-lib[hidden]{display:none}
+.wlib-head{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:15px;
+  background:rgba(20,20,20,.82);backdrop-filter:blur(8px);color:#fff;font-size:12px;cursor:default;
+  box-shadow:0 0 0 1px rgba(255,255,255,.14),0 6px 20px rgba(0,0,0,.45);user-select:none}
+.wlib-head .i{width:14px;height:14px;color:#ffd166}
+.wlib-head b{font-weight:600;color:#ffd166;font-variant-numeric:tabular-nums}
+.wlib-head em{font-style:normal;color:rgba(255,255,255,.62);font-size:11px;max-width:0;overflow:hidden;
+  white-space:nowrap;opacity:0;transition:.16s}
+.wall-lib:hover .wlib-head em,.wall-lib.wide .wlib-head em{max-width:150px;opacity:1;margin-left:2px}
+.wlib-backs{display:flex;align-items:center;gap:0}
+.wlib-backs i{display:block;width:16px;height:22px;border-radius:3px;margin-left:-5px;
+  background:linear-gradient(135deg,#3a2c17,#6b4e22);box-shadow:0 0 0 1px rgba(255,214,102,.55),0 2px 5px rgba(0,0,0,.5)}
+.wlib-backs i:first-child{margin-left:0}
+.wlib-cards{display:none;flex-direction:column;gap:6px;width:100%;max-height:min(62vh,440px);overflow-y:auto;
+  padding:8px;border-radius:14px;background:rgba(18,18,18,.94);backdrop-filter:blur(10px);
+  box-shadow:0 0 0 1px rgba(255,255,255,.14),0 14px 40px rgba(0,0,0,.6)}
+.wall-lib:hover .wlib-cards,.wall-lib.wide .wlib-cards{display:flex}
+.wlib-card{display:flex;align-items:center;gap:9px;padding:6px;border-radius:10px;cursor:grab;
+  background:rgba(255,255,255,.05);transition:.12s;touch-action:none;user-select:none}
+.wlib-card:hover{background:rgba(255,214,102,.16);box-shadow:inset 0 0 0 1px rgba(255,214,102,.55)}
+.wlib-card img,.wlib-card video{flex:none;width:46px;height:64px;object-fit:contain;border-radius:5px;background:#000;
+  pointer-events:none;-webkit-user-drag:none}
+/* 图文里单独加入的「视频段」卡牌：左下角小标 */
+.wlib-card .wlib-seg{position:absolute;left:8px;bottom:8px;padding:1px 5px;border-radius:5px;
+  background:rgba(0,0,0,.72);color:#ffd166;font-size:9.5px;line-height:1.45;pointer-events:none}
+.wlib-card{position:relative}
+.wlib-card .wlib-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.wlib-card .wlib-a{font-size:12px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wlib-card .wlib-x{font-size:11px;color:var(--t3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wlib-ghost{position:fixed;z-index:150;width:96px;height:150px;border-radius:9px;overflow:hidden;
+  pointer-events:none;transform:translate(-50%,-50%) rotate(-3deg);opacity:.92;
+  box-shadow:0 0 0 2px rgba(255,214,102,.85),0 16px 38px rgba(0,0,0,.65);background:#000}
+.wlib-ghost img,.wlib-ghost video{width:100%;height:100%;object-fit:contain;display:block}
+.wcell.wlib-over{box-shadow:inset 0 0 0 3px #ffd166,0 0 0 2px rgba(255,214,102,.4)!important}
+.wall-lib.drop-on .wlib-head{box-shadow:0 0 0 2px #ffd166,0 6px 20px rgba(0,0,0,.45)}
+.wall-lib.drop-on .wlib-cards{box-shadow:0 0 0 2px #ffd166,0 14px 40px rgba(0,0,0,.6)}
+/* 四角拖拽改大小手柄：平时隐藏，鼠标移到播放框上才出现 */
+.wrs{position:absolute;width:16px;height:16px;z-index:6;opacity:0;transition:opacity .14s;touch-action:none;
+  background:linear-gradient(135deg,transparent 46%,rgba(255,255,255,.75) 46%,rgba(255,255,255,.75) 58%,transparent 58%)}
+.wcell:hover .wrs{opacity:1}
+.wrs:hover{opacity:1}
+/* 交换模式：位置大小都不变，隐藏四角缩放手柄、光标改抓取，拖到目标框上时金色高亮 */
+.wall-stage[data-wmode="swap"] .wrs{display:none}
+.wall-stage[data-wmode="swap"] .wcell{cursor:grab}
+.wall-stage[data-wmode="swap"] .wcell video,.wall-stage[data-wmode="swap"] .wcell img.wimg{cursor:grab}
+.wcell.wswap-over{box-shadow:inset 0 0 0 3px #ffd166,0 0 26px rgba(255,209,102,.4)!important}
+/* 挤开模式：拖到其它视频交界线时显示的「小缝隙」预览（黑色缝隙 + 金色描边，松手后真正撑开） */
+.wgap{position:absolute;z-index:8500;pointer-events:none;background:#000;border-radius:4px;
+  box-shadow:0 0 0 2px rgba(255,159,67,.9),0 0 20px rgba(255,159,67,.55);animation:wgap-in .12s ease-out}
+.wgap[data-kind="v"]{border-left:2px solid #ff9f43;border-right:2px solid #ff9f43}
+.wgap[data-kind="h"]{border-top:2px solid #ff9f43;border-bottom:2px solid #ff9f43}
+.wgap[hidden]{display:none}
+@keyframes wgap-in{from{opacity:0;transform:scale(.55)}to{opacity:1;transform:scale(1)}}
+.wall-stage[data-wmode="squeeze"] .wcell{cursor:grab}
+.wrs-nw{left:0;top:0;cursor:nwse-resize;transform:rotate(180deg)}
+.wrs-ne{right:0;top:0;cursor:nesw-resize;transform:rotate(-90deg)}
+.wrs-sw{left:0;bottom:0;cursor:nesw-resize;transform:rotate(90deg)}
+.wrs-se{right:0;bottom:0;cursor:nwse-resize}
+.wcell.blank,.wcell.missing{display:grid;place-items:center;background:#070707}
+.wblank{display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--t3);
+  font-size:12px;text-align:center;padding:12px;line-height:1.5;max-width:82%}
+.wblank .i{width:28px;height:28px;opacity:.3}
+.wmeta{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;
+  padding:10px 12px;font-size:12px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.85);
+  background:linear-gradient(to bottom,rgba(0,0,0,.58),rgba(0,0,0,0));
+  opacity:0;transition:opacity .16s;pointer-events:none;z-index:4}
+.wmeta .w-author{font-weight:500;flex:none;max-width:48%;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap}
+/* 图文作品里单独加入的「视频段」标记 */
+.wmeta .wtag{flex:none;padding:1px 6px;border-radius:5px;background:rgba(255,209,102,.2);color:#ffd166;
+  font-size:10.5px;line-height:1.5;font-weight:500}
+.wmeta .w-title{color:rgba(255,255,255,.8);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wctl{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:6px;
+  padding:24px 10px 8px;z-index:4;opacity:0;transition:opacity .16s;overflow:hidden;min-width:0;
+  background:linear-gradient(to top,rgba(0,0,0,.8),rgba(0,0,0,0))}
+.wcell:hover .wmeta,.wcell:hover .wctl{opacity:1}
+.wbtn{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
+  color:#fff;background:rgba(0,0,0,.4);transition:.12s}
+.wbtn:hover{background:rgba(255,255,255,.24)}
+.wbtn .i{width:14px;height:14px}
+.wbtn.off{color:#ff8fa3}
+/* 精选勾选：勾上后点击排列时优先给它更大的播放框 */
+.wfeat{flex:none;display:flex;align-items:center;gap:3px;height:22px;padding:0 6px;border-radius:11px;
+  background:rgba(0,0,0,.42);color:#fff;font-size:10.5px;line-height:1;cursor:pointer;user-select:none;
+  white-space:nowrap;transition:background .12s,color .12s}
+.wfeat input{width:12px;height:12px;margin:0;padding:0;accent-color:#ffd166;cursor:pointer;flex:none}
+.wfeat.on{background:rgba(255,209,102,.3);color:#ffe3a0}
+.wfeat:hover{background:rgba(255,255,255,.2)}
+.wtime,.wdur{font-size:11px;color:#fff;font-variant-numeric:tabular-nums;flex:0 1 auto;
+  text-shadow:0 1px 2px rgba(0,0,0,.7);min-width:0;text-align:center;overflow:hidden;white-space:nowrap}
+.wtrack{flex:1;min-width:12px;height:16px;position:relative;cursor:pointer;display:flex;align-items:center}
+/* 窄播放框：按容器宽度逐步隐藏时间 / 进度条，保证最右边的「清除」按钮永远在框内不被裁掉 */
+.wcell{container-type:inline-size}
+@container (max-width: 250px){
+  .wdur{display:none}
+  .wfeat{padding:0 4px;height:20px}
+  .wfeat span{display:none}
+}
+@container (max-width: 205px){
+  .wtime{display:none}
+  .wctl{gap:4px;padding:18px 6px 6px}
+  .wbtn{width:22px;height:22px}
+  .wbtn .i{width:12px;height:12px}
+}
+@container (max-width: 140px){
+  .wtrack{display:none}
+  .wctl{gap:3px;padding:14px 5px 5px}
+  .wbtn{width:20px;height:20px}
+  .wfeat{padding:0 3px;height:18px}
+}
+.wtrack::before{content:"";position:absolute;left:0;right:0;height:3px;border-radius:2px;
+  background:rgba(255,255,255,.3)}
+.wfill{position:absolute;left:0;top:50%;margin-top:-1.5px;height:3px;border-radius:2px;
+  background:var(--red);width:0;max-width:100%;pointer-events:none;z-index:2}
+/* 起止点游标：进度条上两枚金色把手，往左 / 往右拖设置播放的起点和终点；中间金色区 = 循环播放的片段 */
+.wsel{position:absolute;top:50%;margin-top:-2px;height:4px;border-radius:2px;background:rgba(255,209,102,.45);
+  pointer-events:none;z-index:1;left:0;width:100%}
+.wsel.on{background:rgba(255,209,102,.9)}
+.wtrim{position:absolute;top:50%;width:9px;height:16px;margin:-8px 0 0 -4.5px;border-radius:3px;background:#ffd166;
+  box-shadow:0 0 0 1px rgba(0,0,0,.6),0 1px 3px rgba(0,0,0,.5);z-index:5;cursor:ew-resize;touch-action:none;
+  opacity:.45;transition:opacity .12s}
+.wcell:hover .wtrim,.wtrim:hover{opacity:1}
+.wcell.wtrimmed .wtrim{opacity:1}
+.wtrim.drag{opacity:1;box-shadow:0 0 0 2px rgba(255,209,102,.95),0 2px 7px rgba(0,0,0,.6)}
+/* 从系统拖外部视频文件进大屏时的落点遮罩 */
+.wall-drop{position:absolute;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.62);border:2px dashed rgba(255,209,102,.85);box-sizing:border-box;
+  color:#ffe3a0;font-size:16px;font-weight:600;text-align:center;padding:24px;pointer-events:none;letter-spacing:.5px}
+.wall-drop[hidden]{display:none}
+.wcell .wtrack:hover::before,.wcell .wtrack:hover .wfill{height:4px;margin-top:-2px}
+.wall-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:12px;color:var(--t3);font-size:13px;text-align:center;padding:24px}
+.wall-empty[hidden]{display:none}
+.wall-empty .i{width:46px;height:46px;opacity:.28}
+.wall-empty b{font-size:16px;color:#fff;font-weight:600}
+
+/* 窄屏下大屏工具条换行、格子控制条收紧 */
+@media (max-width:860px){
+  .wall-top{flex-wrap:wrap}
+  .wall-sub{gap:6px}
+  .wall-tip{margin-left:0;flex:1 0 100%}
+  .wdur{display:none}
+  .wctl{gap:6px;padding:20px 8px 8px}
+  .hvtime{display:none}
+  .hvbar{padding-left:84px}
+}
+
+/* ══════════ 播放页「加入面板」上拉弹层 ══════════ */
+.pb-act .i{width:15px;height:15px}
+.sheet-mask{position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.55);
+  display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .18s}
+.sheet-mask[hidden]{display:none}
+.sheet-mask.show{opacity:1}
+.sheet{width:min(560px,100%);max-height:76vh;display:flex;flex-direction:column;
+  background:#181818;border-radius:18px 18px 0 0;box-shadow:0 -14px 44px rgba(0,0,0,.6);
+  padding:8px 0 0;transform:translateY(100%);
+  transition:transform .22s cubic-bezier(.22,.61,.36,1)}
+.sheet-mask.show .sheet{transform:translateY(0)}
+.sheet-grab{display:block;width:42px;height:4px;border-radius:2px;background:#3c3c3c;
+  margin:2px auto 6px;flex:none}
+.sheet-hd{display:flex;align-items:center;gap:10px;padding:6px 18px 10px;flex:none}
+.sheet-hd b{font-size:15px;color:#fff;flex:none}
+.sheet-sub{flex:1;min-width:0;font-size:12px;color:var(--t3);overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.sheet-x{flex:none;width:28px;height:28px;border-radius:50%;background:var(--bg-3);
+  display:grid;place-items:center;color:var(--t2)}
+.sheet-x:hover{background:#343434;color:#fff}
+.sheet-x .i{width:14px;height:14px}
+.sheet-list{overflow-y:auto;padding:0 12px 6px;display:flex;flex-direction:column;gap:4px;
+  min-height:56px}
+/* 图文作品「加入面板」：整套图文轮播 / 单独视频段 分开选（各自独立记在面板里） */
+.ws-pick{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:0 18px 10px;font-size:12px;color:var(--t2)}
+.ws-pick[hidden]{display:none}
+.ws-pick-lab{flex:none;color:var(--t3);font-size:12px;margin-right:2px}
+.ws-pick-chip{height:26px;padding:0 10px;border-radius:13px;background:var(--bg-3);color:var(--t2);
+  font-size:12px;white-space:nowrap;transition:.12s}
+.ws-pick-chip:hover{background:#343434;color:#fff}
+.ws-pick-chip.on{background:rgba(254,44,85,.2);color:#fff;box-shadow:inset 0 0 0 1px rgba(254,44,85,.65)}
+.ws-pick-chip[data-wallpick*="~s"].on{background:rgba(255,209,102,.2);box-shadow:inset 0 0 0 1px rgba(255,209,102,.75);color:#ffe3a1}
+.ws-item{display:flex;align-items:center;gap:6px;width:100%}
+.ws-item .ws-row{flex:1;min-width:0}
+.ws-dup{flex:none;padding:8px 9px;border-radius:9px;font-size:12px;white-space:nowrap;transition:.12s;
+  background:rgba(255,209,102,.1);color:#ffd166;box-shadow:inset 0 0 0 1px rgba(255,209,102,.32)}
+.ws-dup:hover{background:rgba(255,209,102,.22);color:#ffe3a1}
+.ws-dup:disabled{opacity:.38;cursor:default}
+.ws-row{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border-radius:10px;
+  background:transparent;color:var(--t1);font-size:13.5px;text-align:left;transition:.12s}
+.ws-row:hover{background:var(--bg-3)}
+.ws-row.on{background:rgba(254,44,85,.12);color:#fff}
+.ws-row.full{opacity:.45;cursor:default}
+.ws-ico{flex:none;width:28px;height:28px;border-radius:8px;background:var(--bg-3);
+  display:grid;place-items:center;color:var(--t2)}
+.ws-ico .i{width:15px;height:15px}
+.ws-row.on .ws-ico{background:rgba(254,44,85,.24);color:#fff}
+.ws-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ws-n{flex:none;font-size:11.5px;color:var(--t3);font-variant-numeric:tabular-nums}
+.ws-st{flex:none;min-width:58px;text-align:right;font-size:12px;color:var(--t2)}
+.ws-row.on .ws-st{color:#ff7d91;font-weight:500}
+.ws-empty{padding:18px 10px;text-align:center;color:var(--t3);font-size:12.5px}
+.sheet-new{flex:none;display:flex;gap:8px;padding:10px 16px 16px;margin-top:4px;
+  border-top:1px solid #242424}
+.sheet-new input{flex:1;min-width:0;height:36px;padding:0 12px;border-radius:9px;background:var(--bg-3);
+  color:#fff;font-size:13px;border:1px solid transparent;outline:none}
+.sheet-new input:focus{border-color:rgba(254,44,85,.6)}
+.sheet-new button{flex:none;height:36px;padding:0 16px;border-radius:9px;background:var(--red);
+  color:#fff;font-size:13px;font-weight:500}
+.sheet-new button:disabled{opacity:.5}
+
+/* ══════════ 转码压缩弹窗（多分辨率版本） ══════════ */
+.tm-box{width:min(540px,92vw)}
+.tm-src{font-size:13px;color:#cfcfd8;line-height:1.7;margin-bottom:6px}
+.tm-src b{color:#fff;font-weight:600}
+.tm-sec{font-size:12px;color:#8b8b95;margin:14px 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tm-sec em{font-style:normal;color:#666;font-size:11px}
+.tm-targets{display:flex;flex-wrap:wrap;gap:8px}
+.tm-tg{flex:none;min-width:84px;padding:9px 12px;border-radius:9px;background:#262626;border:1px solid #333;
+  color:#e6e6ea;font-size:13px;text-align:center}
+.tm-tg:hover:not(:disabled){background:#333;border-color:#4a4a4a}
+.tm-tg:disabled{opacity:.5;cursor:default}
+.tm-tg small{display:block;font-size:11px;color:#8b8b95;margin-top:2px;font-weight:400}
+.tm-empty{font-size:12px;color:#777;padding:8px 2px;line-height:1.6}
+.tm-list{margin-top:2px}
+.tm-row{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;background:#252525;
+  border:1px solid #303030;margin-bottom:7px}
+.tm-row.cur{border-color:rgba(254,44,85,.55)}
+.tm-row .tm-r{font-size:13.5px;color:#fff;font-weight:600;flex:none;width:62px}
+.tm-row .tm-i{flex:1;min-width:0;font-size:12px;color:#9d9da8;line-height:1.5}
+.tm-row .tm-note{color:#ffb020;font-size:11px;margin-left:6px}
+.tm-row button{flex:none;height:28px;padding:0 10px;border-radius:7px;font-size:12px;background:#333;color:#e2e2e8}
+.tm-row button:hover:not(:disabled){background:#404040;color:#fff}
+.tm-row button:disabled{opacity:.45;cursor:default}
+.tm-row button.del{color:#ff7f96}
+.tm-row button.del:hover{background:rgba(254,44,85,.18)}
